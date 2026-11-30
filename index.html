@@ -450,7 +450,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 4;
+const APP_V = 5;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1152,26 +1152,34 @@ if (cfg.url) reloadAll(true); else updSync();
     $('#updVer').textContent = done ? '✅ اتحدّث' : 'v' + j.v; $('#updList').innerHTML = (j.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
     $('#updNow').style.display = done ? 'none' : ''; $('#updLater').textContent = done ? 'تمام' : 'بعدين'; card.classList.add('on');
   };
-  const doUpdate = async () => {
-    card.classList.remove('on'); btn.classList.add('spin'); toast('⏳ بيحدّث لآخر إصدار…');
+  const doUpdate = async (quiet) => {
+    card.classList.remove('on'); btn.classList.add('spin'); if (quiet !== true) toast('⏳ بيحدّث لآخر إصدار…');
     try {
       if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.update().catch(() => {}))); }
       if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('abayat-')).map(k => caches.delete(k))); }
     } catch (e) {}
-    const q = new URLSearchParams(location.search); q.set('_', Date.now()); location.replace(location.pathname + '?' + q.toString());
+    const q = new URLSearchParams(location.search); q.set('u', Date.now()); q.delete('_'); location.replace(location.pathname + '?' + q.toString());
   };
-  fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  // 🔄 تحديث تلقائي من غير إشعار: أول ما يلاقي إصدار أحدث بيحدّث لوحده
+  const busyNow = () => document.activeElement && document.activeElement.matches('input,textarea,select') || $('#wheel').classList.contains('on');
+  const autoCheck = () => fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     info = j;
-    if ((+j.v || 0) > APP_V) { btn.classList.add('has'); setTimeout(() => show(j, false), 1500); }
-    else if (/[?&]_=\d/.test(location.search)) setTimeout(() => show(j, true), 600);
+    if ((+j.v || 0) <= APP_V) { sessionStorage.removeItem('ba_upd'); return; }
+    const tries = +sessionStorage.getItem('ba_upd') || 0;
+    if (tries >= 2) { btn.classList.add('has'); return; }          // لو فشل مرتين ميعملش لفّة
+    if (busyNow()) { setTimeout(autoCheck, 15000); return; }         // مستني لحد ما تخلّصي كتابة
+    sessionStorage.setItem('ba_upd', tries + 1); doUpdate(true);
   }).catch(() => {});
+  autoCheck();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoCheck(); });
+  setInterval(() => { if (document.visibilityState === 'visible') autoCheck(); }, 10 * 60000);
   btn.addEventListener('click', async () => {
     if (info && +info.v > APP_V && !card.classList.contains('on')) return show(info, false);
     btn.classList.add('spin');
     try { const j = await fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()); info = j; if (+j.v > APP_V) { btn.classList.remove('spin'); btn.classList.add('has'); return show(j, false); } } catch (e) {}
     await reloadAll(true); btn.classList.remove('spin'); toast('✅ عندك آخر إصدار، والبيانات اتحدثت');
   });
-  $('#updNow').addEventListener('click', doUpdate);
+  $('#updNow').addEventListener('click', () => doUpdate());
   $('#updLater').addEventListener('click', () => card.classList.remove('on'));
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
