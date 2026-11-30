@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.ihab.beitabayat'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.ihab.beitabayat'
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        resValue 'string', 'app_name', 'بيت العبايات'
+    }
+    signingConfigs {
+        release {
+            storeFile file('abayat-release.jks')
+            storePassword 'abayat-app-2026'
+            keyAlias 'abayat'
+            keyPassword 'abayat-app-2026'
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }
