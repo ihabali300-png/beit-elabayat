@@ -18,7 +18,8 @@ html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Cairo,Tahom
 header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);padding:calc(9px + env(safe-area-inset-top)) 12px 9px;display:flex;align-items:center;gap:7px}
 header h1{margin:0;font-size:19px;font-weight:800;flex:1;color:var(--acc);min-width:0}
 header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:600}
-.hbtn{position:relative;background:var(--card2);border:1px solid var(--bd);color:var(--txt);border-radius:12px;padding:6px 10px;font-size:16px;font-family:inherit}
+.hbtn{position:relative;background:var(--card2);border:1px solid var(--bd);color:var(--txt);border-radius:11px;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.hbtn svg{width:18px;height:18px}
 .hbtn.has::after{content:'1';position:absolute;top:-5px;left:-5px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center}
 .hbtn.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .bell i{position:absolute;top:-5px;left:-5px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;font-style:normal;min-width:16px;height:16px;border-radius:8px;display:none;align-items:center;justify-content:center;padding:0 3px}
@@ -26,8 +27,9 @@ header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:600}
 #sync{font-size:11px;background:var(--card2);border:1px solid var(--bd);border-radius:20px;padding:5px 10px;white-space:nowrap;color:var(--txt);font-family:inherit;font-weight:700}
 main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--nav);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav button{border:0;background:none;font-family:inherit;padding:7px 0 6px;font-size:11px;color:var(--mut);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px}
-nav button b{font-size:20px;line-height:1.25}
+nav button{border:0;background:none;font-family:inherit;padding:8px 0 7px;font-size:10.5px;color:var(--mut);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:21px;height:21px}
+nav button.on svg{stroke-width:2.2}
 nav button.on{color:var(--acc)}
 .tab{display:none}.tab.on{display:block;animation:f .2s}
 @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
@@ -43,12 +45,16 @@ details.cur.form>summary{background:var(--sel);color:var(--acc)}
 details.cur.form[open]>summary{margin-bottom:12px}
 @keyframes curtain{from{opacity:0;transform:scaleY(.6)}to{opacity:1;transform:none}}
 .cnt{font-size:11px;background:var(--card2);color:var(--mut);border-radius:20px;padding:1px 8px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
-.tiles button{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:16px;padding:13px 4px 10px;font-family:inherit;font-weight:800;font-size:12.5px;color:var(--txt)}
-.tiles button b{display:block;font-size:28px;margin-bottom:3px}
-.tiles button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
-.tiles button i{position:absolute;top:6px;left:6px;background:#ef4444;color:#fff;font-style:normal;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px;min-width:16px}
-.tiles button:active{transform:scale(.97)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.tiles button{border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:11px 2px 9px;font-family:inherit;font-weight:700;font-size:11.5px;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px;transition:.15s}
+.tiles .ic{position:relative;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,var(--card2),var(--in));border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.tiles .ic svg{width:19px;height:19px}
+.tiles .ic i{position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;font-style:normal;font-size:9.5px;font-weight:800;border-radius:8px;padding:0 4px;min-width:15px;line-height:15px;text-align:center;border:2px solid var(--card)}
+.tiles button:active{transform:scale(.96);border-color:var(--acc)}
+.newo{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:13px;padding:11px;margin-bottom:12px;background:var(--acc);color:var(--onacc);font-family:inherit;font-weight:800;font-size:15px}
+.newo svg{width:18px;height:18px;stroke-width:2.6}
+.newo:active{transform:scale(.98)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:11px 12px}
 .kpi span{display:block;font-size:12px;color:var(--mut);font-weight:700}
@@ -184,25 +190,25 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <header>
   <h1><span id="shopName">بيت العبايات</span><small id="todayLbl"></small></h1>
   <button id="sync" onclick="reloadAll()">✅</button>
-  <button class="hbtn" id="updBtn" title="تحديث التطبيق">⟳</button>
-  <button class="hbtn bell" id="bellBtn" onclick="go('home');setTimeout(()=>$('#alerts').scrollIntoView({behavior:'smooth'}),80)">🔔<i id="bellN"></i></button>
-  <button class="hbtn" onclick="go('settings')">⚙️</button>
+  <button class="hbtn" id="updBtn" title="تحديث التطبيق" data-ic="refresh"></button>
+  <button class="hbtn bell" id="bellBtn" data-ic="bell" onclick="go('home');setTimeout(()=>$('#alerts').scrollIntoView({behavior:'smooth'}),80)"><i id="bellN"></i></button>
+  <button class="hbtn" onclick="go('settings')" data-ic="sliders" title="الإعدادات"></button>
 </header>
 <main>
   <!-- 🏠 الرئيسية -->
   <section class="tab on" id="t-home">
     <div id="setupWarn"></div>
     <div class="tiles">
-      <button class="pri" onclick="newOrder()"><b>➕</b>طلب جديد</button>
-      <button onclick="go('orders')"><b>🛒</b>الطلبات<i id="tOpen" style="display:none"></i></button>
-      <button onclick="go('models')"><b>🧕</b>الموديلات</button>
-      <button onclick="go('stock')"><b>📦</b>المخزون<i id="tLow" style="display:none"></i></button>
-      <button onclick="go('customers')"><b>👩</b>الزبونات</button>
-      <button onclick="go('suppliers')"><b>🚚</b>الموردين</button>
-      <button onclick="go('expenses')"><b>💸</b>المصاريف</button>
-      <button onclick="go('reports')"><b>📊</b>التقارير</button>
-      <button onclick="go('log')"><b>🔍</b>السجل</button>
+      <button onclick="go('orders')"><span class="ic" data-ic="bag"><i id="tOpen" style="display:none"></i></span>الطلبات</button>
+      <button onclick="go('models')"><span class="ic" data-ic="shirt"></span>الموديلات</button>
+      <button onclick="go('stock')"><span class="ic" data-ic="box"><i id="tLow" style="display:none"></i></span>المخزون</button>
+      <button onclick="go('customers')"><span class="ic" data-ic="users"></span>الزبونات</button>
+      <button onclick="go('suppliers')"><span class="ic" data-ic="truck"></span>الموردين</button>
+      <button onclick="go('expenses')"><span class="ic" data-ic="receipt"></span>المصاريف</button>
+      <button onclick="go('reports')"><span class="ic" data-ic="chart"></span>التقارير</button>
+      <button onclick="go('log')"><span class="ic" data-ic="history"></span>السجل</button>
     </div>
+    <button class="newo" onclick="newOrder()"><span data-ic="plus"></span>طلب جديد</button>
     <div class="kpis" id="homeKpis"></div>
     <div id="alerts"></div>
   </section>
@@ -402,11 +408,11 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 </main>
 
 <nav>
-  <button data-t="home" class="on" onclick="go('home')"><b>🏠</b>الرئيسية</button>
-  <button data-t="orders" onclick="go('orders')"><b>🛒</b>الطلبات</button>
-  <button data-t="models" onclick="go('models')"><b>🧕</b>الموديلات</button>
-  <button data-t="customers" onclick="go('customers')"><b>👩</b>الزبونات</button>
-  <button data-t="reports" onclick="go('reports')"><b>📊</b>التقارير</button>
+  <button data-t="home" class="on" onclick="go('home')"><span data-ic="home"></span>الرئيسية</button>
+  <button data-t="orders" onclick="go('orders')"><span data-ic="bag"></span>الطلبات</button>
+  <button data-t="models" onclick="go('models')"><span data-ic="shirt"></span>الموديلات</button>
+  <button data-t="customers" onclick="go('customers')"><span data-ic="users"></span>الزبونات</button>
+  <button data-t="reports" onclick="go('reports')"><span data-ic="chart"></span>التقارير</button>
 </nav>
 
 <div id="wheel" onclick="if(event.target===this)closeWheel()"><div class="wb">
@@ -417,7 +423,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 2;
+const APP_V = 3;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1044,6 +1050,24 @@ async function testConn() {
   readSettings(); toast('⏳ بيجرّب…');
   try { await api('ping'); toast('✅ الاتصال تمام — بيحمّل البيانات'); await reloadAll(); } catch (e) { toast('⚠️ ' + e.message); }
 }
+
+/* ===== أيقونات ===== */
+const IC = {
+  home: 'm3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10',
+  bag: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z M3 6h18 M16 10a4 4 0 0 1-8 0',
+  shirt: 'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z',
+  box: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96 12 12.01l8.73-5.05 M12 22.08V12',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  truck: 'M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2 M15 18H9 M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14 M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  receipt: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8 M12 17.5v-11',
+  chart: 'M3 3v18h18 M18 17V9 M13 17V5 M8 17v-3',
+  history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2',
+  plus: 'M12 5v14 M5 12h14',
+  bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0',
+  sliders: 'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
+  refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5'
+};
+$$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" viewBox="0 0 24 24"><path d="${IC[e.dataset.ic]}"/></svg>`));
 
 /* ===== البداية ===== */
 resetOrder(); resetModel(); resetExpense(); resetPurchase(); $('#y_date').value = today();
