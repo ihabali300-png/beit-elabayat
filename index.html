@@ -417,16 +417,17 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 1;
+const APP_V = 2;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('⚠️ مساحة التخزين مليانة'); } }
 };
-const DEF_CFG = { url: '', token: '', shop: 'بيت العبايات', cur: 'ج.م', cc: '20', sizes: '52، 54، 56، 58، 60',
+const DEF_CFG = { url: 'https://script.google.com/macros/s/AKfycbwxxv65tNrG0RdDh9ryPun7P9LC7IVsDB6rg8GWK4GM269CHPMwHarFrXZIuljXOqhY/exec', token: '', shop: 'بيت العبايات', cur: 'ج.م', cc: '20', sizes: '52، 54، 56، 58، 60',
   cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف' };
 let cfg = Object.assign({}, DEF_CFG, LS.get('ba_cfg', {}));
+if (!cfg.url) cfg.url = DEF_CFG.url;
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const curMonth = () => today().slice(0, 7);
 const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
