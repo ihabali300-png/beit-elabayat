@@ -39,6 +39,19 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { sendContact(null, null); }
             });
         }
+        @JavascriptInterface public void setBars(String hex, boolean light) {
+            runOnUiThread(() -> {
+                try {
+                    int c = android.graphics.Color.parseColor(hex);
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    android.view.View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    f = light ? (f | 0x2000 | 0x10) : (f & ~0x2000 & ~0x10); // light status + nav bar icons
+                    d.setSystemUiVisibility(f);
+                } catch (Exception e) { }
+            });
+        }
     }
 
     @Override protected void onCreate(Bundle saved) {
