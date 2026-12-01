@@ -201,7 +201,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   input,select,textarea{font-size:15px;padding:9px 10px}
   .acts .ib{padding:7px 8px}
 }
-.homebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-4px 0 12px}
+.homebar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:-4px 0 12px}
 .homebar button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--bd);background:var(--card);color:var(--txt);border-radius:12px;padding:9px;font-family:inherit;font-weight:700;font-size:13px}
 .homebar svg{width:17px;height:17px;color:var(--acc)}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -216,8 +216,8 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_area,#c_area,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_area button,#c_area button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#o_area,#c_area,#b_area,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_area button,#c_area button,#b_area button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #m_type button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
 #oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
@@ -273,7 +273,7 @@ main{padding-top:10px}
       <button onclick="go('log')"><span class="ic" data-ic="history"></span>السجل</button>
     </div>
     <button class="newo" onclick="newOrder()"><span data-ic="plus"></span>طلب جديد</button>
-    <div class="homebar"><button onclick="go('settings')"><span data-ic="gear"></span>الإعدادات</button><button onclick="go('settings');openForm('#setTheme')"><span data-ic="palette"></span>الثيمات</button></div>
+    <div class="homebar"><button onclick="go('old')"><span data-ic="book"></span>الدفتر القديم</button><button onclick="go('settings')"><span data-ic="gear"></span>الإعدادات</button><button onclick="go('settings');openForm('#setTheme')"><span data-ic="palette"></span>الثيمات</button></div>
     <div class="kpis" id="homeKpis"></div>
     <div id="alerts"></div>
   </section>
@@ -500,6 +500,31 @@ main{padding-top:10px}
     <div id="logList"></div>
   </section>
 
+  <!-- 📜 الدفتر القديم -->
+  <section class="tab" id="t-old">
+    <div class="card" style="border-color:var(--selb)"><b style="color:var(--acc)">📜 الدفتر القديم</b>
+      <div class="hint" style="margin-top:4px">هنا بتنقلي اللي في الدفاتر <b>قبل ما تبدئي التطبيق</b>: الفلوس اللي عند كل زبونة، واللي عليكي للموردين، والبضاعة الموجودة.<br>كل ده مش بيدخل في مبيعات ولا تقارير الشهر — بيظهر بس في حسابات الناس.<br>📅 من <b id="oldStart"></b>: كل حاجة جديدة تتسجل من «طلب جديد» و«استلام دفعة».</div></div>
+    <div class="kpis" id="oldKpis"></div>
+    <details class="cur form" id="bForm"><summary id="bFormT">👩 زبونة من الدفتر</summary><div class="in">
+      <div class="grid">
+        <div class="full"><label>👩 الاسم</label><input id="b_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="oldFill()"></div>
+        <div><label>📱 الموبايل</label><input id="b_phone" inputmode="tel" dir="ltr"></div>
+        <div><label>💳 الباقي عليها</label><input id="b_amt" type="number" inputmode="decimal" placeholder="0"></div>
+        <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="b_area"></div>
+          <div class="addarea" id="b_areaAdd"><input id="b_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('b')">✓ ضيفي</button></div></div>
+        <div class="full"><label>📝 خدت إيه (من الدفتر)</label><input id="b_note" placeholder="مثلاً: عباية سودة + إدناء — آخر دفعة في نوفمبر"></div>
+      </div>
+      <div class="btnrow"><button class="btn" onclick="saveOld()">💾 حفظ وأضيفي اللي بعدها</button><button class="btn sec" onclick="resetOld()">مسح</button></div>
+    </div></details>
+    <details class="cur"><summary>📦 البضاعة الموجودة عندك</summary><div class="in">
+      <div class="hint">عدّي البضاعة اللي عندك دلوقتي، وسجلي كل موديل بعدده من «جرد» في المخزون. ضيفي الموديلات الأول لو مش متسجلة.</div>
+      <div class="grid" style="margin-top:8px"><button class="btn sec" onclick="go('models');resetModel();openForm('#mForm')">🧕 موديل جديد</button><button class="btn" onclick="go('stock');openForm('#aForm');$('#a_r').value='بضاعة موجودة قبل التطبيق'">📦 سجّلي الكمية</button></div>
+    </div></details>
+    <details class="cur"><summary>🚚 حسابات الموردين القديمة</summary><div class="in" id="oldSup"></div></details>
+    <input id="b_q" placeholder="🔍 دوّري في الأرصدة القديمة…" oninput="renderOld()" style="margin-bottom:8px">
+    <div id="oldList"></div>
+  </section>
+
   <!-- ⚙️ الإعدادات -->
   <section class="tab" id="t-settings">
     <details class="cur" id="setTheme"><summary>🎨 الثيمات</summary><div class="in"><div class="themes" id="themeGrid"></div></div></details>
@@ -547,7 +572,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 18;
+const APP_V = 19;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -667,7 +692,7 @@ function compute() {
     c.bal = c.old + c.spent - c.paid - c.coll; c.due = Math.max(0, c.bal);
     let credit = c.coll - c.old;   // الدفعات بتسدّد الرصيد القديم الأول، وبعدين أقدم طلب
     (byC[id] || []).sort((a, b) => a.date.localeCompare(b.date) || num(a.no) - num(b.no)).forEach(o => { let d = num(o.total) - num(o.paid); if (d < 0) { credit -= d; d = 0; } const u = Math.max(0, Math.min(d, credit)); credit -= u; oDue[o.id] = d - u; });
-    const ref = c.lastPay || c.last; c.late = c.due > 0 && (!ref || ref <= lateDay);
+    const ref = c.lastPay || c.last || cfg.startDate || today(); c.late = c.due > 0 && ref <= lateDay;
   });
   const sup = {};
   st.suppliers.forEach(s => sup[s.id] = { bought: num(s.oldBal), paid: 0, n: 0, last: '' });
@@ -696,7 +721,7 @@ function go(t) {
 function renderAll() { compute(); renderHeader(); $('#custList').innerHTML = st.customers.map(c => `<option value="${esc(c.name)}">`).join(''); renderTab(cur); if (cur !== 'home') renderHome(); }
 function renderTab(t) {
   compute();
-  ({ home: renderHome, orders: renderOrders, models: renderModels, stock: renderStock, customers: renderCustomers, suppliers: renderSuppliers, expenses: renderExpenses, reports: renderReports, log: renderLog })[t]?.();
+  ({ old: renderOld, home: renderHome, orders: renderOrders, models: renderModels, stock: renderStock, customers: renderCustomers, suppliers: renderSuppliers, expenses: renderExpenses, reports: renderReports, log: renderLog })[t]?.();
 }
 function renderHeader() {
   $('#shopName').textContent = cfg.shop; document.title = cfg.shop;
@@ -1147,7 +1172,7 @@ function delCustomer(id) { if (st.orders.some(o => o.custId === id) || st.collec
 /* ===== 📒 كشف الحساب والدفعات ===== */
 function ledger(id) {
   const c = st.customers.find(x => x.id === id) || {}, L = [];
-  if (num(c.oldBal)) L.push({ date: c.created || '', t: '📜 رصيد قديم', d: num(c.oldBal), k: 'old' });
+  if (num(c.oldBal)) L.push({ date: '', t: '📜 رصيد قديم من الدفتر', d: num(c.oldBal), k: 'old' });
   st.orders.filter(o => o.custId === id && live(o)).forEach(o => { L.push({ date: o.date, t: `🛒 طلب #${o.no}${o.payType === 'تقسيط' ? ' 📆' : ''} · ${(o.items || []).map(i => i.n).join('، ')}`, d: num(o.total), k: 'o', id: o.id }); if (num(o.paid)) L.push({ date: o.date, t: `${M_I[o.payMethod] || '💵'} ${num(o.paid) >= num(o.total) ? 'دفعت' : 'مقدم'} طلب #${o.no}`, c: num(o.paid), k: 'op' }); });
   st.collections.filter(p => p.custId === id).forEach(p => L.push({ date: p.date, t: `${M_I[p.method] || '💵'} دفعة ${p.method || ''}${p.ref ? ' · ' + p.ref : ''}${p.note ? ' · ' + p.note : ''}`, c: num(p.amount), k: 'p', id: p.id, photo: p.photo }));
   L.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.k === 'old' ? -1 : b.k === 'old' ? 1 : 0));
@@ -1210,6 +1235,35 @@ function renderCustomers() {
       <button class="ib" onclick="newOrder();$('#o_name').value=${esc(JSON.stringify(c.name))};custFill()">🛒 طلب</button>
       <button class="ib" onclick="editCustomer('${c.id}')">✏️</button><button class="ib del" onclick="arm(this,()=>delCustomer('${c.id}'))">🗑️</button></div></div>`; }).join('')
     || '<div class="empty">📭 مفيش زبونات هنا — بتتضاف لوحدها مع أول طلب</div>';
+}
+
+/* ===== 📜 الدفتر القديم ===== */
+let BF = { id: null };
+function resetOld() { BF = { id: null }; ['#b_name', '#b_phone', '#b_amt', '#b_note'].forEach(i => $(i).value = ''); areaChips('b', ''); $('#bFormT').textContent = '👩 زبونة من الدفتر'; }
+function oldFill() {
+  const c = st.customers.find(x => x.name === $('#b_name').value.trim()); if (!c) { BF.id = null; return; }
+  BF.id = c.id; $('#b_phone').value = c.phone || ''; $('#b_amt').value = num(c.oldBal) || ''; areaChips('b', c.area || '');
+}
+function saveOld() {
+  const name = $('#b_name').value.trim(); if (!name) return toast('⚠️ اكتبي الاسم');
+  const amt = num($('#b_amt').value), note = $('#b_note').value.trim(), area = areaVal('b'), phone = $('#b_phone').value.trim();
+  const c = st.customers.find(x => x.id === BF.id) || st.customers.find(x => x.name === name);
+  if (c) doOp('update', 'customers', { id: c.id, name, phone: phone || c.phone || '', area: area || c.area || '', oldBal: amt, note: note ? (c.note && !c.note.includes(note) ? c.note + ' · ' : '') + '📜 ' + note : (c.note || '') });
+  else doOp('add', 'customers', { id: uid(), name, phone, address: '', area, oldBal: amt, note: note ? '📜 ' + note : '', created: today() });
+  toast('✅ ' + name + ' — ' + money(amt)); resetOld(); $('#b_name').focus();
+}
+function editOld(id) { const c = st.customers.find(x => x.id === id); openForm('#bForm'); $('#b_name').value = c.name; oldFill(); $('#bFormT').textContent = '✏️ ' + c.name; }
+function saveSupOld(id, inp) { doOp('update', 'suppliers', { id, oldBal: num(inp.value) }); toast('✅ اتحفظ'); }
+function renderOld() {
+  if (!cfg.startDate) { cfg.startDate = today(); LS.set('ba_cfg', cfg); }
+  $('#oldStart').textContent = dayLbl(cfg.startDate) + ' (' + cfg.startDate + ')';
+  const L = st.customers.filter(c => num(c.oldBal)), tot = L.reduce((a, c) => a + num(c.oldBal), 0), left = L.reduce((a, c) => a + (D.cust[c.id] ? D.cust[c.id].due : 0), 0);
+  const sup = st.suppliers.reduce((a, x) => a + num(x.oldBal), 0);
+  $('#oldKpis').innerHTML = `<div class="kpi"><span>👩 زبونات من الدفتر</span><strong>${L.length}</strong></div><div class="kpi"><span>📜 إجمالي الدفتر</span><strong>${money(tot)}</strong></div>
+    <div class="kpi ${left ? 'neg' : ''}"><span>💳 لسه عندهم دلوقتي</span><strong>${money(left)}</strong></div><div class="kpi"><span>🚚 عليكي للموردين</span><strong>${money(sup)}</strong></div>`;
+  $('#oldSup').innerHTML = st.suppliers.map(x => `<div class="item"><div class="t"><b>${esc(x.name)}</b><small>الباقي ليه من قبل التطبيق</small></div><input type="number" inputmode="decimal" value="${num(x.oldBal) || ''}" placeholder="0" style="width:110px;padding:7px" onchange="saveSupOld('${x.id}',this)"></div>`).join('') || '<div class="empty">ضيفي الموردين الأول من 🚚 الموردين</div>';
+  const q = $('#b_q').value.trim();
+  $('#oldList').innerHTML = L.filter(c => !q || (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).includes(q)).sort((a, b) => num(b.oldBal) - num(a.oldBal)).map(c => { const k = D.cust[c.id] || { due: 0 }; return `<div class="item"><div class="t"><b>${esc(c.name)}</b><small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📜 ${fmt(c.oldBal)} · ${k.due ? 'لسه عليها ' + fmt(k.due) : '✅ خلّصت'}${c.note ? ' · ' + esc(c.note) : ''}</small></div><button class="ib" onclick="editOld('${c.id}')">✏️</button></div>`; }).join('') || '<div class="empty">📭 لسه مفيش أرصدة قديمة — ابدئي من «زبونة من الدفتر»</div>';
 }
 
 /* ===== 🚚 الموردين ===== */
@@ -1419,6 +1473,7 @@ const IC = {
   chart: 'M3 3v18h18 M18 17V9 M13 17V5 M8 17v-3',
   history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2',
   plus: 'M12 5v14 M5 12h14',
+  book: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20 M8 7h8 M8 11h6',
   bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0',
   sliders: 'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
   refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5',
@@ -1431,7 +1486,7 @@ $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" 
 $('#m_sell').addEventListener('input', instHint);
 $('#o_status').addEventListener('click', () => setTimeout(cartTotals));
 $('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
-resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); resetPay(); $('#y_date').value = today();
+resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); resetPay(); resetOld(); $('#y_date').value = today();
 if (isApk) { $('#contactBtn').style.display = ''; $('#contactBtn2').style.display = ''; }
 renderAll();
 if (cfg.url) reloadAll(true); else updSync();
