@@ -216,8 +216,9 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_area,#c_area{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_area button,#c_area button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#o_area,#c_area,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_area button,#c_area button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#m_type button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
 #oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
 #oForm input,#oForm select,#cForm input,#kForm input{padding:7px 9px;font-size:14.5px;border-radius:10px}
@@ -343,7 +344,8 @@ main{padding-top:10px}
       </div></div>
       <div class="grid">
         <div class="full"><label>🏷️ اسم الموديل</label><input id="m_name" placeholder="مثلاً: عباية كريب سادة"></div>
-        <div><label>📂 النوع</label><input id="m_cat" list="catList" placeholder="عباية / إسدال / طرحة"><datalist id="catList"></datalist></div>
+        <div class="full"><label>📂 النوع</label><div class="chipsel" id="m_type"></div>
+          <div class="addarea" id="m_typeAdd"><input id="m_typeNew" placeholder="اسم النوع الجديد"><button class="ib go" onclick="addType()">✓ ضيفي</button></div></div>
         <div><label>💰 سعر البيع</label><input id="m_sell" type="number" inputmode="decimal"></div>
         <div><label>🧾 سعر الشراء</label><input id="m_buy" type="number" inputmode="decimal"></div>
         <div class="full stockhint" id="m_instHint"></div>
@@ -520,6 +522,7 @@ main{padding-top:10px}
       <div><label>⏰ ميعاد القسط (كل كام يوم)</label><input id="s_due" type="number" inputmode="numeric" placeholder="30"></div>
       <div class="full"><label>📏 المقاسات الافتراضية</label><input id="s_sizes"></div>
       <div class="full"><label>💸 بنود المصاريف</label><textarea id="s_cats"></textarea></div>
+      <div class="full"><label>📂 أنواع الموديلات</label><textarea id="s_types"></textarea></div>
       <div class="full"><label>📍 المناطق</label><textarea id="s_areas"></textarea></div>
       <div class="full"><label>📣 مصادر الطلبات</label><textarea id="s_chans"></textarea></div>
     </div></div></details>
@@ -544,7 +547,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 17;
+const APP_V = 18;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -552,7 +555,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('⚠️ مساحة التخزين مليانة'); } }
 };
 const DEF_CFG = { url: 'https://script.google.com/macros/s/AKfycbwxxv65tNrG0RdDh9ryPun7P9LC7IVsDB6rg8GWK4GM269CHPMwHarFrXZIuljXOqhY/exec', token: '', shop: 'بيت العبايات', cur: 'ج.م', cc: '20', sizes: '52، 54، 56، 58، 60',
-  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف', areas: 'العوضلاب، العقيدي، سلايمة، الموظفين، المشروع', instPct: 0, dueDays: 30 };
+  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف', areas: 'العوضلاب، العقيدي، سلايمة، الموظفين، المشروع', types: 'عباية، عباية سودة، عباية ألوان، عباية جينز، إدناء، فسكوز بكم فاتح، فسكوز بكم غوامق، فسكوز نص كم، بيجامة، كاش صك، كاش كلوش، كاش صدر مربع، نص كم بكرنيش', instPct: 0, dueDays: 30 };
 const METHODS = ['كاش', 'فودافون كاش', 'إنستاباي'], M_I = { 'كاش': '💵', 'فودافون كاش': '📱', 'إنستاباي': '🏦' };
 const instPrice = p => num(cfg.instPct) ? Math.ceil(num(p) * (1 + num(cfg.instPct) / 100) / 5) * 5 : num(p);
 let cfg = Object.assign({}, DEF_CFG, LS.get('ba_cfg', {}));
@@ -1012,7 +1015,7 @@ function doSettle() {
 let MF = { id: null, photo: '', data: null }, mCat = 'الكل', mOpen = null;
 function resetModel() {
   MF = { id: null, photo: '', data: null };
-  ['#m_name', '#m_cat', '#m_sell', '#m_buy', '#m_colors', '#m_note'].forEach(i => $(i).value = '');
+  typeChips(''); ['#m_name', '#m_sell', '#m_buy', '#m_colors', '#m_note'].forEach(i => $(i).value = '');
   $('#m_sizes').value = cfg.sizes; setVc('#m_min', 1); fillModelExtras('', lastCol()); $('#m_img').style.display = 'none'; $('#mFormT').textContent = '➕ موديل جديد';
 }
 async function gotPhoto(inp) {
@@ -1032,14 +1035,14 @@ async function saveModel() {
     try { const j = await api('upload', { data: MF.data.split(',')[1], mime: 'image/jpeg', name: name.replace(/\s+/g, '_') + '_' + Date.now() + '.jpg' }); photo = j.url; }
     catch (e) { toast('⚠️ الصورة ما اترفعتش (' + e.message + ') — الموديل هيتحفظ من غير صورة'); }
   }
-  const m = { id: MF.id || uid(), name, cat: $('#m_cat').value.trim(), colors: list($('#m_colors').value).join('، '), sizes: list($('#m_sizes').value).join('، '),
+  const m = { id: MF.id || uid(), name, cat: typeVal(), colors: list($('#m_colors').value).join('، '), sizes: list($('#m_sizes').value).join('، '),
     buy: num($('#m_buy').value), sell: num($('#m_sell').value), minQty: vcv('#m_min'), photo, note: $('#m_note').value.trim(), active: true, collection: $('#m_col').value.trim(), supId: $('#m_sup').value };
   doOp(MF.id ? 'update' : 'add', 'models', m); toast(MF.id ? '✅ الموديل اتعدّل' : '✅ الموديل اتضاف'); mOpen = m.id; resetModel(); $('#mForm').open = false; renderModels();
 }
 function editModel(id) {
   const m = model(id); if (!m) return; go('models');
   MF = { id, photo: m.photo || '', data: null };
-  $('#m_name').value = m.name; $('#m_cat').value = m.cat || ''; $('#m_sell').value = m.sell || ''; $('#m_buy').value = m.buy || '';
+  $('#m_name').value = m.name; typeChips(m.cat || ''); $('#m_sell').value = m.sell || ''; $('#m_buy').value = m.buy || '';
   $('#m_colors').value = m.colors || ''; $('#m_sizes').value = m.sizes || ''; fillModelExtras(m.supId || '', m.collection || ''); $('#m_note').value = m.note || ''; setVc('#m_min', num(m.minQty));
   $('#m_img').src = m.photo || ''; $('#m_img').style.display = m.photo ? '' : 'none'; $('#mFormT').textContent = '✏️ تعديل ' + m.name; openForm('#mForm');
 }
@@ -1051,6 +1054,18 @@ function fillModelExtras(sup, col) {
   $('#colList').innerHTML = cols().map(c => `<option value="${esc(c)}">`).join(''); $('#m_col').value = col || '';
   instHint();
 }
+/* 📂 أنواع الموديلات */
+const types = () => [...new Set([...list(cfg.types), ...st.models.map(m => m.cat).filter(Boolean)])].filter(t => !['إسدال', 'طرحة', 'نقاب'].includes(t) || st.models.some(m => m.cat === t));
+function typeChips(val) {
+  $('#m_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === val ? 'on' : ''}" onclick="areaTap(this)">${esc(t)}</button>`).join('') + `<button class="add" onclick="$('#m_typeAdd').classList.toggle('on');$('#m_typeNew').focus()">➕ جديد</button>`;
+  $('#m_typeAdd').classList.remove('on');
+}
+const typeVal = () => { const b = $('#m_type button.on'); return b ? b.dataset.v : ''; };
+function addType() {
+  const t = $('#m_typeNew').value.trim(); if (!t) return;
+  if (!list(cfg.types).includes(t)) { cfg.types = [...list(cfg.types), t].join('، '); LS.set('ba_cfg', cfg); }
+  $('#m_typeNew').value = ''; typeChips(t); toast('📂 اتضاف ' + t);
+}
 function instHint() { const v = num($('#m_sell').value); $('#m_instHint').innerHTML = v && num(cfg.instPct) ? `📆 سعر التقسيط: <b>${money(instPrice(v))}</b> (+${cfg.instPct}%)` : (v ? '📆 حطي نسبة زيادة التقسيط من ⚙️ الإعدادات' : ''); }
 function renderModels() {
   const CL = cols(), sv = $('#m_sup').value;
@@ -1058,7 +1073,6 @@ function renderModels() {
   $('#colList').innerHTML = CL.map(c => `<option value="${esc(c)}">`).join('');
   $('#mColChips').innerHTML = CL.length ? ['كل الكولكشنات', ...CL].map((c, i) => `<button class="${c === mCol ? 'on' : ''}" data-v="${esc(c)}" onclick="mCol=this.dataset.v;renderModels()">${i === 1 ? '🆕 ' : '📦 '}${esc(c)}</button>`).join('') : '';
   const cats = [...new Set(st.models.map(m => m.cat).filter(Boolean))];
-  $('#catList').innerHTML = [...new Set([...cats, 'عباية', 'إسدال', 'طرحة', 'نقاب'])].map(c => `<option value="${esc(c)}">`).join('');
   $('#mCatChips').innerHTML = cats.length ? ['الكل', ...cats, 'موقوفة'].map(c => `<button class="${c === mCat ? 'on' : ''}" onclick="mCat='${esc(c)}';renderModels()">${esc(c)}</button>`).join('') : '';
   const q = $('#m_q').value.trim();
   const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors).includes(q)));
@@ -1338,12 +1352,12 @@ function renderLog() {
 /* ===== ⚙️ الإعدادات ===== */
 function fillSettings() {
   $('#s_url').value = cfg.url; $('#s_token').value = cfg.token; $('#s_shop').value = cfg.shop; $('#s_cur').value = cfg.cur; $('#s_cc').value = cfg.cc;
-  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#s_inst').value = num(cfg.instPct) || ''; $('#s_due').value = num(cfg.dueDays) || 30; $('#verLbl').textContent = APP_V;
+  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#s_types').value = cfg.types || DEF_CFG.types; $('#s_inst').value = num(cfg.instPct) || ''; $('#s_due').value = num(cfg.dueDays) || 30; $('#verLbl').textContent = APP_V;
   $('#setLink').open = !cfg.url; const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; $('#scrInfo').innerHTML = `📐 مقاس الشاشة في التطبيق: <b>${innerWidth}×${innerHeight}</b> · دقة ×${(devicePixelRatio || 1).toFixed(1)} · متصفح ${wv || '؟'}${wv && +wv < 90 ? ' <b style="color:var(--amb)">— حدّث «Android System WebView» من المتجر</b>' : ''}`; renderThemes(); [...$('#s_edge').children].forEach(b => b.classList.toggle('on', +b.dataset.v === num(cfg.edge)));
 }
 function readSettings() {
   cfg = Object.assign(cfg, { url: $('#s_url').value.trim(), token: $('#s_token').value.trim(), shop: $('#s_shop').value.trim() || DEF_CFG.shop, cur: $('#s_cur').value.trim() || 'ج.م',
-    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans, areas: $('#s_areas').value.trim(), instPct: num($('#s_inst').value), dueDays: num($('#s_due').value) || 30 });
+    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans, areas: $('#s_areas').value.trim(), types: $('#s_types').value.trim() || DEF_CFG.types, instPct: num($('#s_inst').value), dueDays: num($('#s_due').value) || 30 });
   LS.set('ba_cfg', cfg);
 }
 async function saveSettings() { const had = cfg.url; readSettings(); toast('✅ الإعدادات اتحفظت'); renderHeader(); resetExpense(); if (cfg.url && cfg.url !== had) await reloadAll(); go('home'); }
