@@ -207,6 +207,29 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
 .themes button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .themes button i{display:flex;gap:3px}
 .themes button i b{width:14px;height:14px;border-radius:50%;border:1px solid #8885}
+/* 📐 هيدر أصغر */
+header{padding:calc(6px + env(safe-area-inset-top)) 14px 6px;gap:6px}
+header h1{font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+header h1 small{font-size:10.5px;line-height:1.2}
+.hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
+#sync{padding:3px 8px;font-size:10.5px}
+/* 📍 المناطق: 3 جنب بعض */
+#o_area,#c_area{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_area button,#c_area button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 🧾 فورم الطلب أصغر */
+#oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
+#oForm input,#oForm select,#cForm input,#kForm input{padding:7px 9px;font-size:14.5px;border-radius:10px}
+#oForm .grid,#cForm .grid{gap:7px}
+details.step>summary{padding:8px 10px;font-size:13.5px}
+details.step>summary i{width:21px;height:21px;font-size:11.5px}
+details.step>.sb{padding:0 10px 10px}
+.btn.nxt{padding:8px;font-size:14px;margin-top:8px}
+.chipsel.big button{padding:9px;font-size:15px}
+.chipsel button{padding:5px 11px;font-size:13px}
+#oForm .btnrow .btn{padding:10px;font-size:15px}
+nav button{padding:6px 0 5px;font-size:10px}nav button svg{width:19px;height:19px}
+main{padding-top:10px}
+@media (max-width:340px){header h1 small{display:none}#sync{font-size:0;padding:4px 6px}#sync::first-letter{font-size:12px}.tiles .ic{width:30px;height:30px}}
 /* 🎡 العجلة */
 #wheel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:80;background:#000a;display:none;align-items:flex-end;justify-content:center}
 #wheel.on{display:flex}
@@ -518,7 +541,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 14;
+const APP_V = 15;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -736,7 +759,7 @@ window.onContactPicked = c => {
 const areas = () => [...new Set([...list(cfg.areas), ...st.customers.map(c => c.area).filter(Boolean)])];
 const custArea = o => o.area || (st.customers.find(c => c.id === o.custId) || {}).area || '';
 function areaChips(k, val) {
-  $('#' + k + '_area').innerHTML = areas().map(a => `<button data-v="${esc(a)}" class="${a === val ? 'on' : ''}" onclick="areaTap(this)">${esc(a)}</button>`).join('') + `<button class="add" onclick="$('#${k}_areaAdd').classList.toggle('on');$('#${k}_areaNew').focus()">➕ منطقة جديدة</button>`;
+  $('#' + k + '_area').innerHTML = areas().map(a => `<button data-v="${esc(a)}" class="${a === val ? 'on' : ''}" onclick="areaTap(this)">${esc(a)}</button>`).join('') + `<button class="add" onclick="$('#${k}_areaAdd').classList.toggle('on');$('#${k}_areaNew').focus()">➕ جديدة</button>`;
   $('#' + k + '_areaAdd').classList.remove('on');
 }
 function areaTap(b) { const on = b.classList.contains('on'); segPick(b); if (on) b.classList.remove('on'); }
