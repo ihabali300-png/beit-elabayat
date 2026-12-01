@@ -156,6 +156,8 @@ details.step[open]{border-color:var(--selb)}
 details.step[open]>summary i{background:var(--sel);color:var(--acc);border-color:var(--acc)}
 details.step .sv{margin-inline-start:auto;font-size:12px;color:var(--acc2);font-weight:700;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-origin:top}
+.rem{border:1.5px solid var(--bd);border-radius:10px;padding:7px 9px;font-size:15px;font-weight:800;background:var(--card);min-height:38px;display:flex;align-items:center}
+.rem.neg{color:var(--red)}.rem.pos{color:var(--grn)}
 .btn.nxt{margin-top:10px;padding:10px}
 .chipsel.big button{flex:1;padding:12px;font-size:16px;border-radius:14px}
 .cart{background:var(--sel);border:1px solid var(--selb);border-radius:12px;padding:6px 10px;margin:8px 0}
@@ -283,8 +285,7 @@ main{padding-top:10px}
           <div class="full"><label>👩 الاسم</label>
             <div style="display:flex;gap:6px"><input id="o_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="custFill()"><button class="ib" id="contactBtn" style="display:none" onclick="pickContact()">📇</button></div>
             <datalist id="custList"></datalist></div>
-          <div><label>📱 الموبايل</label><input id="o_phone" inputmode="tel" dir="ltr"></div>
-          <div><label>📅 التاريخ</label><input id="o_date" type="date"></div>
+          <div class="full"><label>📱 الموبايل</label><input id="o_phone" inputmode="tel" dir="ltr"></div>
           <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="o_area"></div>
             <div class="addarea" id="o_areaAdd"><input id="o_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('o')">✓ ضيفي</button></div></div>
           <div class="full"><label>🏠 العنوان بالتفصيل</label><input id="o_addr"></div>
@@ -304,11 +305,13 @@ main{padding-top:10px}
         <button class="btn sec nxt" onclick="stepNext(3)">التالي ←</button>
       </div></details>
       <details class="step" id="os4"><summary><i>4</i>💵 الحساب<span class="sv" id="os4v"></span></summary><div class="sb">
-        <div class="g3">
+        <div class="grid">
           <div><label id="o_paidL">💵 المقدم</label><input id="o_paid" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
           <div><label>🏷️ الخصم</label><input id="o_disc" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
-          <div><label>🚚 الشحن</label><input id="o_ship" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
+          <div><label>⏳ الباقي</label><div class="rem" id="o_rem">0</div></div>
+          <div><label>📅 التاريخ</label><input id="o_date" type="date"></div>
         </div>
+        <input id="o_ship" type="hidden" value="">
         <label>💳 اتدفع بـ</label><div class="chipsel" id="o_pm"></div>
         <div class="total" id="o_tot"></div>
         <button class="btn sec nxt" onclick="stepNext(4)">التالي ←</button>
@@ -541,7 +544,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 16;
+const APP_V = 17;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -894,8 +897,9 @@ const paidVal = tot => $('#o_paid').value === '' && !isInst() && segVal('#o_stat
 function cartTotals() {
   const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value), rem = tot - paidVal(tot);
   if ($('#os1v')) setTimeout(stepSum);
-  if (segVal('#o_status') === APPR) { $('#o_tot').innerHTML = `<span>🔄 قيمة القطع: ${money(tot)}</span><span class="hint">بتتحاسب على اللي تختاره بس</span>`; return; }
-  $('#o_tot').innerHTML = `<span>المطلوب: ${money(tot)}</span><span class="${rem > 0 ? 'neg' : 'pos'}">${rem > 0 ? 'الباقي ' + money(rem) : '✅ خالص'}</span>`;
+  if (segVal('#o_status') === APPR) { $('#o_rem').textContent = '—'; $('#o_rem').className = 'rem'; $('#o_tot').innerHTML = `<span>🔄 قيمة القطع: ${money(tot)}</span><span class="hint">بتتحاسب على اللي تختاره بس</span>`; return; }
+  $('#o_rem').textContent = rem > 0 ? fmt(rem) : '✅ خالص'; $('#o_rem').className = 'rem ' + (rem > 0 ? 'neg' : 'pos');
+  $('#o_tot').innerHTML = `<span>💰 المطلوب: ${money(tot)}</span>`;
 }
 function saveOrder() {
   const name = $('#o_name').value.trim();
