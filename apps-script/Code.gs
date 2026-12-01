@@ -4,17 +4,18 @@
  * بعدين: Deploy ← New deployment ← Web app ← Execute as: Me ← Who has access: Anyone ← Deploy
  * بعد أي تعديل: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy (نفس الرابط)
  */
-const SCRIPT_V = 2;
+const SCRIPT_V = 3;
 const TOKEN = '';            // لو عايز كلمة سر بسيطة اكتبها هنا وفي إعدادات التطبيق
 const PHOTOS = 'بيت العبايات - صور';
 
 // كل تاب: [الاسم في الشيت, الأعمدة (key|عنوان عربي)]
 const TABS = {
-  models:    ['الموديلات', 'id|كود,name|الموديل,cat|النوع,colors|الألوان,sizes|المقاسات,buy|سعر الشراء,sell|سعر البيع,minQty|أقل كمية,photo|الصورة,note|ملاحظات,active|شغال'],
-  customers: ['الزبونات',  'id|كود,name|الاسم,phone|الموبايل,address|العنوان,note|ملاحظات,created|تاريخ الإضافة,area|المنطقة'],
-  suppliers: ['الموردين',  'id|كود,name|الاسم,phone|الموبايل,note|ملاحظات'],
-  orders:    ['الطلبات',   'id|كود,date|التاريخ,no|رقم الطلب,custId|كود الزبونة,custName|الزبونة,phone|الموبايل,address|العنوان,items|الأصناف,subtotal|الإجمالي,discount|الخصم,ship|الشحن,total|المطلوب,paid|المدفوع,status|الحالة,channel|جاي منين,courier|المندوب,note|ملاحظات,area|المنطقة'],
+  models:    ['الموديلات', 'id|كود,name|الموديل,cat|النوع,colors|الألوان,sizes|المقاسات,buy|سعر الشراء,sell|سعر البيع,minQty|أقل كمية,photo|الصورة,note|ملاحظات,active|شغال,collection|الكولكشن,supId|كود المورد'],
+  customers: ['الزبونات',  'id|كود,name|الاسم,phone|الموبايل,address|العنوان,note|ملاحظات,created|تاريخ الإضافة,area|المنطقة,oldBal|رصيد قديم'],
+  suppliers: ['الموردين',  'id|كود,name|الاسم,phone|الموبايل,note|ملاحظات,oldBal|رصيد قديم'],
+  orders:    ['الطلبات',   'id|كود,date|التاريخ,no|رقم الطلب,custId|كود الزبونة,custName|الزبونة,phone|الموبايل,address|العنوان,items|الأصناف,subtotal|الإجمالي,discount|الخصم,ship|الشحن,total|المطلوب,paid|المدفوع,status|الحالة,channel|جاي منين,courier|المندوب,note|ملاحظات,area|المنطقة,payType|نوع البيع,payMethod|المقدم اتدفع بـ'],
   purchases: ['المشتريات', 'id|كود,date|التاريخ,supId|كود المورد,supName|المورد,items|الأصناف,total|الإجمالي,paid|المدفوع,note|ملاحظات'],
+  collections: ['دفعات الزبونات', 'id|كود,date|التاريخ,custId|كود الزبونة,name|الزبونة,amount|المبلغ,method|الطريقة,ref|رقم العملية,photo|صورة التحويل,note|ملاحظات'],
   payments:  ['دفعات الموردين', 'id|كود,date|التاريخ,supId|كود المورد,name|المورد,amount|المبلغ,note|ملاحظات'],
   expenses:  ['المصاريف',  'id|كود,date|التاريخ,cat|البند,amount|المبلغ,note|ملاحظات'],
   adjust:    ['الجرد',     'id|كود,date|التاريخ,modelId|كود الموديل,name|الموديل,color|اللون,size|المقاس,qty|الكمية,reason|السبب'],

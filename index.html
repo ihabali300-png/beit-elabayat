@@ -250,6 +250,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
           <div class="addarea" id="o_areaAdd"><input id="o_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('o')">✓ ضيفي</button></div></div>
         <div class="full"><label>🏠 العنوان بالتفصيل</label><input id="o_addr"></div>
       </div>
+      <label style="margin-top:8px">💳 نوع البيع</label><div class="chipsel" id="o_ptype"><button data-v="كاش" class="on" onclick="segPick(this);setPayType()">💵 كاش</button><button data-v="تقسيط" onclick="segPick(this);setPayType()">📆 تقسيط</button></div>
       <div class="card" style="margin:12px 0 0;padding:10px">
         <label>🧕 اختاري الموديل</label>
         <input id="o_ms" placeholder="🔍 دوّري على موديل…" oninput="renderPick()" style="margin-bottom:6px;padding:8px 10px;font-size:14px">
@@ -260,9 +261,10 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="g3" style="margin-top:6px">
         <div><label>🏷️ الخصم</label><input id="o_disc" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
         <div><label>🚚 الشحن</label><input id="o_ship" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
-        <div><label>💵 المدفوع</label><input id="o_paid" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
+        <div><label id="o_paidL">💵 المدفوع</label><input id="o_paid" type="number" inputmode="decimal" placeholder="كله" oninput="cartTotals()"></div>
       </div>
       <div class="total" id="o_tot"></div>
+      <label>💳 اتدفع بـ</label><div class="chipsel" id="o_pm"></div>
       <label>📌 الحالة</label><div class="chipsel" id="o_status"></div>
       <label>📣 جاي منين</label><div class="chipsel" id="o_chan"></div>
       <div class="grid">
@@ -291,6 +293,9 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
         <div><label>📂 النوع</label><input id="m_cat" list="catList" placeholder="عباية / إسدال / طرحة"><datalist id="catList"></datalist></div>
         <div><label>💰 سعر البيع</label><input id="m_sell" type="number" inputmode="decimal"></div>
         <div><label>🧾 سعر الشراء</label><input id="m_buy" type="number" inputmode="decimal"></div>
+        <div class="full stockhint" id="m_instHint"></div>
+        <div><label>📦 الكولكشن</label><input id="m_col" list="colList" placeholder="مثلاً: كولكشن ديسمبر"><datalist id="colList"></datalist></div>
+        <div><label>🚚 المورد</label><select id="m_sup"></select></div>
         <div><label>⚠️ نبّهني لما يقل عن</label><button class="vc" id="m_min" onclick="pickNum(this,'أقل كمية',0,30)"><b>1</b></button></div>
         <div class="full"><label>🎨 الألوان (افصلي بفاصلة)</label><input id="m_colors" placeholder="أسود، كحلي، بيج"></div>
         <div class="full"><label>📏 المقاسات (افصلي بفاصلة)</label><input id="m_sizes"></div>
@@ -299,6 +304,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="btnrow"><button class="btn" onclick="saveModel()">💾 حفظ الموديل</button><button class="btn sec" onclick="resetModel()">مسح</button></div>
     </div></details>
     <input id="m_q" placeholder="🔍 دوّري على موديل…" oninput="renderModels()" style="margin-bottom:8px">
+    <div class="chips" id="mColChips"></div>
     <div class="chips" id="mCatChips"></div>
     <div id="modelDet"></div>
     <div class="mgrid" id="modelGrid"></div>
@@ -327,6 +333,24 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 
   <!-- 👩 الزبونات -->
   <section class="tab" id="t-customers">
+    <details class="cur form" id="kForm"><summary>💵 استلام دفعة من زبونة</summary><div class="in">
+      <div class="grid">
+        <div class="full"><label>👩 الزبونة</label><input id="k_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="payHint()"></div>
+        <div><label>💵 المبلغ</label><input id="k_amt" type="number" inputmode="decimal" oninput="payHint()"></div>
+        <div><label>📅 التاريخ</label><input id="k_date" type="date"></div>
+      </div>
+      <div class="stockhint" id="k_hint"></div>
+      <label>💳 الطريقة</label><div class="chipsel" id="k_method"></div>
+      <div id="k_trf">
+        <div class="photo"><img id="k_img" alt="" style="display:none"><div class="pb">
+          <button onclick="$('#k_gal').click()">🖼️ سكرين شوت التحويل</button>
+          <input type="file" id="k_gal" accept="image/*" hidden onchange="gotShot(this)">
+        </div></div>
+        <label>🔢 رقم العملية / الرقم اللي حوّل</label><input id="k_ref" dir="ltr" inputmode="numeric">
+      </div>
+      <label style="margin-top:8px">📝 ملاحظات</label><input id="k_note">
+      <div class="btnrow"><button class="btn" onclick="savePay()">💾 حفظ الدفعة</button><button class="btn sec" onclick="resetPay()">مسح</button></div>
+    </div></details>
     <details class="cur form" id="cForm"><summary id="cFormT">➕ زبونة جديدة</summary><div class="in">
       <div class="grid">
         <div class="full"><label>👩 الاسم</label><div style="display:flex;gap:6px"><input id="c_name"><button class="ib" id="contactBtn2" style="display:none" onclick="pickContact('c')">📇</button></div></div>
@@ -335,6 +359,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
         <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="c_area"></div>
           <div class="addarea" id="c_areaAdd"><input id="c_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('c')">✓ ضيفي</button></div></div>
         <div class="full"><label>📝 ملاحظات (مقاسها، ألوانها المفضلة…)</label><input id="c_note"></div>
+        <div class="full"><label>📜 رصيد قديم عليها (من الدفتر)</label><input id="c_old" type="number" inputmode="decimal" placeholder="0"></div>
       </div>
       <div class="btnrow"><button class="btn" onclick="saveCustomer()">💾 حفظ</button><button class="btn sec" onclick="resetCustomer()">مسح</button></div>
     </div></details>
@@ -360,7 +385,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       </div>
       <button class="btn sec" onclick="purAdd()">➕ ضيفي للفاتورة</button>
       <div id="purCart"></div>
-      <div class="grid"><div><label>💵 المدفوع للمورد</label><input id="p_paid" type="number" inputmode="decimal" placeholder="0"></div><div><label>📝 ملاحظات</label><input id="p_note"></div></div>
+      <div class="grid"><div><label>💵 المدفوع للمورد</label><input id="p_paid" type="number" inputmode="decimal" placeholder="كله كاش"></div><div><label>📝 ملاحظات</label><input id="p_note"></div></div>
       <div class="btnrow"><button class="btn" onclick="savePurchase()">💾 حفظ الفاتورة</button><button class="btn sec" onclick="resetPurchase()">مسح</button></div>
     </div></details>
     <details class="cur form" id="payForm"><summary>💵 دفعة لمورد</summary><div class="in">
@@ -376,7 +401,8 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="grid">
         <div><label>🚚 الاسم</label><input id="sp_name"></div>
         <div><label>📱 الموبايل</label><input id="sp_phone" inputmode="tel" dir="ltr"></div>
-        <div class="full"><label>📝 ملاحظات</label><input id="sp_note"></div>
+        <div><label>📝 ملاحظات</label><input id="sp_note"></div>
+        <div><label>📜 رصيد قديم ليه</label><input id="sp_old" type="number" inputmode="decimal" placeholder="0"></div>
       </div>
       <div class="btnrow"><button class="btn" onclick="saveSupplier()">💾 حفظ</button><button class="btn sec" onclick="resetSupplier()">مسح</button></div>
     </div></details>
@@ -404,6 +430,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
     <div class="kpis" id="repKpis"></div>
     <details class="cur"><summary>🏆 الأكتر مبيعاً</summary><div class="in bars" id="repBest"></div></details>
     <details class="cur"><summary>🎨 المبيعات حسب اللون والمقاس</summary><div class="in" id="repVar"></div></details>
+    <details class="cur"><summary>💳 التحصيل حسب الطريقة</summary><div class="in bars" id="repPay"></div></details>
     <details class="cur"><summary>📍 المبيعات حسب المنطقة</summary><div class="in bars" id="repArea"></div></details>
     <details class="cur"><summary>📣 الطلبات جاية منين</summary><div class="in bars" id="repChan"></div></details>
     <details class="cur"><summary>💸 المصاريف حسب البند</summary><div class="in bars" id="repExp"></div></details>
@@ -436,6 +463,8 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="full"><label>🏷️ اسم المتجر</label><input id="s_shop"></div>
       <div><label>💱 العملة</label><input id="s_cur"></div>
       <div><label>🌍 كود الدولة للواتساب</label><input id="s_cc" dir="ltr" inputmode="numeric"></div>
+      <div><label>📆 زيادة التقسيط %</label><input id="s_inst" type="number" inputmode="decimal" placeholder="مثلاً 20"></div>
+      <div><label>⏰ ميعاد القسط (كل كام يوم)</label><input id="s_due" type="number" inputmode="numeric" placeholder="30"></div>
       <div class="full"><label>📏 المقاسات الافتراضية</label><input id="s_sizes"></div>
       <div class="full"><label>💸 بنود المصاريف</label><textarea id="s_cats"></textarea></div>
       <div class="full"><label>📍 المناطق</label><textarea id="s_areas"></textarea></div>
@@ -462,7 +491,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 10;
+const APP_V = 11;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -470,7 +499,9 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('⚠️ مساحة التخزين مليانة'); } }
 };
 const DEF_CFG = { url: 'https://script.google.com/macros/s/AKfycbwxxv65tNrG0RdDh9ryPun7P9LC7IVsDB6rg8GWK4GM269CHPMwHarFrXZIuljXOqhY/exec', token: '', shop: 'بيت العبايات', cur: 'ج.م', cc: '20', sizes: '52، 54، 56، 58، 60',
-  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف', areas: 'العوضلاب، العقيدي، سلايمة، الموظفين، المشروع' };
+  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف', areas: 'العوضلاب، العقيدي، سلايمة، الموظفين، المشروع', instPct: 0, dueDays: 30 };
+const METHODS = ['كاش', 'فودافون كاش', 'إنستاباي'], M_I = { 'كاش': '💵', 'فودافون كاش': '📱', 'إنستاباي': '🏦' };
+const instPrice = p => num(cfg.instPct) ? Math.ceil(num(p) * (1 + num(cfg.instPct) / 100) / 5) * 5 : num(p);
 let cfg = Object.assign({}, DEF_CFG, LS.get('ba_cfg', {}));
 if (!cfg.url) cfg.url = DEF_CFG.url;
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -496,7 +527,7 @@ const isApk = /BeitApk/.test(navigator.userAgent) && window.BeitApp;
 const isLocalApk = isApk && location.host === 'appassets.androidplatform.net';  // التطبيق المستقل (الملفات جوه الـ APK)
 
 /* ===== الحالة ===== */
-const TABLES = ['models', 'customers', 'suppliers', 'orders', 'purchases', 'payments', 'expenses', 'adjust', 'settings'];
+const TABLES = ['models', 'customers', 'suppliers', 'orders', 'purchases', 'payments', 'collections', 'expenses', 'adjust', 'settings'];
 const emptySt = () => Object.fromEntries(TABLES.map(t => [t, []]));
 let st = Object.assign(emptySt(), LS.get('ba_cache', {}));
 let queue = LS.get('ba_queue', []), flushing = false, lastErr = '';
@@ -546,7 +577,7 @@ async function load(quiet) {
     const s = emptySt(); TABLES.forEach(t => s[t] = (j[t] || []).map(r => Object.assign(r, { id: String(r.id) })));
     s.orders.forEach(o => { if (typeof o.items === 'string') try { o.items = JSON.parse(o.items); } catch (e) { o.items = []; } o.items = o.items || []; });
     s.purchases.forEach(o => { if (typeof o.items === 'string') try { o.items = JSON.parse(o.items); } catch (e) { o.items = []; } o.items = o.items || []; });
-    if (!(+j.v >= 2) && !sessionStorage.getItem('ba_gsw')) { sessionStorage.setItem('ba_gsw', 1); setTimeout(() => toast('⚠️ كود الشيت لسه قديم — حدّثه وانشره إصدار جديد'), 1200); }
+    if (!(+j.v >= 3) && !sessionStorage.getItem('ba_gsw')) { sessionStorage.setItem('ba_gsw', 1); setTimeout(() => toast('⚠️ كود الشيت لسه قديم — حدّثه وانشره إصدار جديد'), 1200); }
     queue.forEach(op => applyOp(s, op));
     st = s; LS.set('ba_cache', st); return true;
   } catch (e) { if (!quiet) toast(navigator.onLine === false ? '📴 بدون نت — بيعرض آخر بيانات محفوظة' : '⚠️ ' + e.message); return false; }
@@ -568,23 +599,31 @@ function compute() {
   st.purchases.forEach(p => (p.items || []).forEach(it => add(it.m, it.c, it.s, num(it.q))));
   st.adjust.forEach(a => add(a.modelId, a.color, a.size, num(a.qty)));
   st.orders.filter(live).forEach(o => (o.items || []).forEach(it => { add(it.m, it.c, it.s, -num(it.q)); sold[it.m] = (sold[it.m] || 0) + num(it.q); }));
-  const cust = {};
-  st.customers.forEach(c => cust[c.id] = { n: 0, spent: 0, due: 0, last: '' });
-  st.orders.filter(live).forEach(o => { const c = cust[o.custId] || (cust[o.custId] = { n: 0, spent: 0, due: 0, last: '' }); c.n++; c.spent += num(o.total); c.due += Math.max(0, num(o.total) - num(o.paid)); if (o.date > c.last) c.last = o.date; });
+  const cust = {}, byC = {}, oDue = {}, mk = () => ({ n: 0, spent: 0, due: 0, last: '', paid: 0, coll: 0, lastPay: '', old: 0, bal: 0, late: false });
+  st.customers.forEach(c => { cust[c.id] = mk(); cust[c.id].old = num(c.oldBal); });
+  st.orders.filter(live).forEach(o => { const c = cust[o.custId] || (cust[o.custId] = mk()); c.n++; c.spent += num(o.total); c.paid += num(o.paid); if (o.date > c.last) c.last = o.date; (byC[o.custId] = byC[o.custId] || []).push(o); });
+  st.collections.forEach(p => { const c = cust[p.custId] || (cust[p.custId] = mk()); c.coll += num(p.amount); if (p.date > c.lastPay) c.lastPay = p.date; });
+  const lateDay = addDays(today(), -(num(cfg.dueDays) || 30));
+  Object.entries(cust).forEach(([id, c]) => {
+    c.bal = c.old + c.spent - c.paid - c.coll; c.due = Math.max(0, c.bal);
+    let credit = c.coll - c.old;   // الدفعات بتسدّد الرصيد القديم الأول، وبعدين أقدم طلب
+    (byC[id] || []).sort((a, b) => a.date.localeCompare(b.date) || num(a.no) - num(b.no)).forEach(o => { let d = num(o.total) - num(o.paid); if (d < 0) { credit -= d; d = 0; } const u = Math.max(0, Math.min(d, credit)); credit -= u; oDue[o.id] = d - u; });
+    const ref = c.lastPay || c.last; c.late = c.due > 0 && (!ref || ref <= lateDay);
+  });
   const sup = {};
-  st.suppliers.forEach(s => sup[s.id] = { bought: 0, paid: 0, n: 0, last: '' });
+  st.suppliers.forEach(s => sup[s.id] = { bought: num(s.oldBal), paid: 0, n: 0, last: '' });
   st.purchases.forEach(p => { const s = sup[p.supId] || (sup[p.supId] = { bought: 0, paid: 0, n: 0, last: '' }); s.bought += num(p.total); s.paid += num(p.paid); s.n++; if (p.date > s.last) s.last = p.date; });
   st.payments.forEach(y => { const s = sup[y.supId] || (sup[y.supId] = { bought: 0, paid: 0, n: 0, last: '' }); s.paid += num(y.amount); });
   const low = [];
   st.models.filter(m => m.active !== false && m.active !== 'FALSE').forEach(m => opts(m, 'colors').forEach(c => opts(m, 'sizes').forEach(s => {
     const q = stock[vkey(m.id, c, s)] || 0; if (q <= num(m.minQty)) low.push({ m, c, s, q });
   })));
-  D = { stock, mQty, sold, cust, sup, low };
+  D = { stock, mQty, sold, cust, sup, low, oDue };
 }
 const qtyOf = (m, c, s) => D.stock[vkey(m, c, s)] || 0;
 const model = id => st.models.find(m => m.id === id);
 const activeModels = () => st.models.filter(m => m.active !== false && m.active !== 'FALSE');
-const custDue = o => Math.max(0, num(o.total) - num(o.paid));
+const custDue = o => !live(o) ? 0 : (D.oDue && o.id in D.oDue) ? D.oDue[o.id] : Math.max(0, num(o.total) - num(o.paid));
 const imgTag = (m, cls = '') => m && m.photo ? `<img loading="lazy" src="${esc(m.photo)}" alt="" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🧕'}))">` : '🧕';
 
 /* ===== التنقّل ===== */
@@ -688,13 +727,16 @@ function renderHome() {
   const net = sales - cogs - exp;
   const todayN = st.orders.filter(o => live(o) && o.date === t);
   const open = st.orders.filter(o => OPEN.includes(o.status));
-  const due = st.orders.filter(live).reduce((a, o) => a + custDue(o), 0);
+  const due = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
+  const coll = st.collections.filter(p => String(p.date).slice(0, 7) === m).reduce((a, p) => a + num(p.amount), 0) + mo.reduce((a, o) => a + num(o.paid), 0);
+  const lateC = st.customers.filter(c => D.cust[c.id] && D.cust[c.id].late);
   $('#homeKpis').innerHTML = `
     <div class="kpi big ${net < 0 ? 'neg' : ''}"><span>💰 المكسب الصافي الشهر ده</span><strong>${money(net)}</strong></div>
     <div class="kpi"><span>🛍️ مبيعات الشهر</span><strong>${money(sales)}</strong></div>
     <div class="kpi"><span>📅 طلبات النهارده</span><strong>${todayN.length}</strong> <small class="hint">${money(todayN.reduce((a, o) => a + num(o.total), 0))}</small></div>
     <div class="kpi"><span>⏳ طلبات لسه ماتسلمتش</span><strong>${open.length}</strong></div>
-    <div class="kpi ${due ? 'neg' : ''}"><span>💳 فلوس لسه عند الزبونات</span><strong>${money(due)}</strong></div>`;
+    <div class="kpi ${due ? 'neg' : ''}"><span>💳 فلوس لسه عند الزبونات</span><strong>${money(due)}</strong></div>
+    <div class="kpi"><span>💵 اتحصّل الشهر ده</span><strong>${money(coll)}</strong></div>`;
   $('#tOpen').style.display = open.length ? '' : 'none'; $('#tOpen').textContent = open.length;
   $('#tLow').style.display = D.low.length ? '' : 'none'; $('#tLow').textContent = D.low.length;
   // 🔔 التنبيهات
@@ -704,6 +746,7 @@ function renderHome() {
   const out = D.low.filter(x => x.q <= 0), low = D.low.filter(x => x.q > 0);
   if (out.length) A.push(`<div class="alrt bad"><b>🚫</b><div><span>${out.length} صنف خلص من المخزون</span><small>${out.slice(0, 4).map(x => esc(x.m.name) + ' ' + vlbl(x.c, x.s)).join('، ')}</small></div><button class="ib" onclick="go('stock')">شوفي</button></div>`);
   if (low.length) A.push(`<div class="alrt warn"><b>⚠️</b><div><span>${low.length} صنف قرّب يخلص</span><small>${low.slice(0, 4).map(x => esc(x.m.name) + ' ' + vlbl(x.c, x.s) + ' (' + x.q + ')').join('، ')}</small></div><button class="ib" onclick="go('stock')">شوفي</button></div>`);
+  if (lateC.length) A.push(`<div class="alrt bad"><b>⏰</b><div><span>${lateC.length} زبونة عدّى عليها شهر من غير دفعة</span><small>${lateC.slice(0, 4).map(c => esc(c.name) + ' (' + fmt(D.cust[c.id].due) + ')').join('، ')}</small></div><button class="ib" onclick="go('customers');setCF('متأخرة')">شوفي</button></div>`);
   const debt = Object.entries(D.cust).filter(([, c]) => c.due > 0).length;
   if (debt) A.push(`<div class="alrt warn"><b>💳</b><div><span>${debt} زبونة عليهم فلوس</span><small>الإجمالي ${money(due)}</small></div><button class="ib" onclick="go('customers');setCF('عليها فلوس')">شوفي</button></div>`);
   $('#alerts').innerHTML = A.length ? '<div class="hint" style="font-weight:800;margin-bottom:6px">🔔 التنبيهات</div>' + A.join('') : '<div class="alrt ok"><b>✨</b><div><span>كله تمام</span><small>مفيش تنبيهات دلوقتي</small></div></div>';
@@ -721,7 +764,7 @@ function resetOrder() {
   OF = { id: null, items: [], sel: null };
   ['#o_name', '#o_phone', '#o_addr', '#o_disc', '#o_ship', '#o_paid', '#o_courier', '#o_note', '#o_ms'].forEach(i => $(i).value = '');
   $('#o_date').value = today(); $('#oFormT').textContent = '➕ طلب جديد';
-  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', '');
+  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType();
   renderPick(); renderCart();
 }
 function custFill() {
@@ -738,7 +781,7 @@ function renderPick() {
 function pickModel(id) {
   const m = model(id); const cs = opts(m, 'colors'), ss = opts(m, 'sizes');
   const c = cs.find(c => ss.some(s => qtyOf(id, c, s) > 0)) || cs[0];
-  OF.sel = { m: id, c, s: ss.find(s => qtyOf(id, c, s) > 0) || ss[0], q: 1, p: num(m.sell) };
+  OF.sel = { m: id, c, s: ss.find(s => qtyOf(id, c, s) > 0) || ss[0], q: 1, cp: num(m.sell), p: isInst() ? instPrice(m.sell) : num(m.sell) };
   renderPick();
 }
 function renderVar() {
@@ -759,15 +802,24 @@ const inCart = (m, c, s) => OF.items.filter(it => it.m === m && it.c === c && it
 function cartAdd() {
   const S = OF.sel, m = model(S.m); S.q = vcv('#o_q'); S.p = num($('#o_p').value);
   const ex = OF.items.find(it => it.m === S.m && it.c === S.c && it.s === S.s && it.p === S.p);
-  if (ex) ex.q += S.q; else OF.items.push({ m: S.m, n: m.name, c: S.c, s: S.s, q: S.q, p: S.p, b: num(m.buy) });
+  if (ex) ex.q += S.q; else OF.items.push({ m: S.m, n: m.name, c: S.c, s: S.s, q: S.q, p: S.p, cp: isInst() ? (S.p === instPrice(S.cp) ? S.cp : S.p) : S.p, b: num(m.buy) });
   OF.sel = null; renderPick(); renderCart(); toast('✅ اتضاف للطلب');
 }
 function renderCart() {
   $('#cartBox').innerHTML = OF.items.length ? `<div class="cart">${OF.items.map((it, i) => `<div class="item"><div class="t"><b>${esc(it.n)}</b><small>${vlbl(it.c, it.s)} · ${it.q} × ${fmt(it.p)}</small></div><span class="v">${fmt(it.q * it.p)}</span><button class="ib del" onclick="OF.items.splice(${i},1);renderCart();renderVar()">✖</button></div>`).join('')}</div>` : '<div class="empty">🛍️ لسه مفيش أصناف في الطلب</div>';
   cartTotals();
 }
+const isInst = () => segVal('#o_ptype') === 'تقسيط';
+function setPayType() {
+  const inst = isInst();
+  OF.items.forEach(it => { const cp = it.cp != null ? num(it.cp) : num(it.p); it.cp = cp; it.p = inst ? instPrice(cp) : cp; });
+  if (OF.sel) { OF.sel.p = inst ? instPrice(OF.sel.cp) : OF.sel.cp; }
+  $('#o_paidL').textContent = inst ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').placeholder = inst ? '0' : 'كله';
+  renderCart(); renderVar();
+}
+const paidVal = tot => $('#o_paid').value === '' && !isInst() ? tot : num($('#o_paid').value);
 function cartTotals() {
-  const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value), rem = tot - num($('#o_paid').value);
+  const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value), rem = tot - paidVal(tot);
   $('#o_tot').innerHTML = `<span>المطلوب: ${money(tot)}</span><span class="${rem > 0 ? 'neg' : 'pos'}">${rem > 0 ? 'الباقي ' + money(rem) : '✅ خالص'}</span>`;
 }
 function saveOrder() {
@@ -782,7 +834,7 @@ function saveOrder() {
   const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), disc = num($('#o_disc').value), ship = num($('#o_ship').value);
   const old = OF.id && st.orders.find(o => o.id === OF.id);
   const o = { id: OF.id || uid(), date: $('#o_date').value || today(), no: old ? old.no : nextNo(), custId: c.id, custName: name, phone, address: addr, area,
-    items: OF.items, subtotal: sub, discount: disc, ship, total: sub - disc + ship, paid: num($('#o_paid').value),
+    items: OF.items, subtotal: sub, discount: disc, ship, total: sub - disc + ship, paid: paidVal(sub - disc + ship), payType: segVal('#o_ptype') || 'كاش', payMethod: segVal('#o_pm') || 'كاش',
     status: segVal('#o_status') || 'جديد', channel: segVal('#o_chan'), courier: $('#o_courier').value.trim(), note: $('#o_note').value.trim() };
   doOp(old ? 'update' : 'add', 'orders', o);
   toast(old ? '✅ الطلب اتعدّل' : '✅ الطلب #' + o.no + ' اتسجّل'); resetOrder(); $('#oForm').open = false;
@@ -794,11 +846,11 @@ function editOrder(id) {
   $('#o_name').value = o.custName || ''; $('#o_phone').value = o.phone || ''; $('#o_addr').value = o.address || ''; $('#o_date').value = o.date;
   $('#o_disc').value = num(o.discount) || ''; $('#o_ship').value = num(o.ship) || ''; $('#o_paid').value = num(o.paid) || '';
   $('#o_courier').value = o.courier || ''; $('#o_note').value = o.note || ''; $('#o_ms').value = '';
-  areaChips('o', custArea(o)); chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
+  areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
   $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm');
 }
 function setStatus(id, s) { doOp('update', 'orders', { id, status: s }); toast(ST_I[s] + ' ' + s); }
-function collect(id) { const o = st.orders.find(x => x.id === id); doOp('update', 'orders', { id, paid: num(o.total) }); toast('💰 اتحصّل ' + money(custDue(o))); }
+function collect(id) { const o = st.orders.find(x => x.id === id); openPay(o.custId, custDue(o)); }
 function orderText(o) {
   return `🧕 *${cfg.shop}*\nطلب رقم #${o.no} — ${o.date}\n\n` + (o.items || []).map(it => `▫️ ${it.n}${vlbl(it.c, it.s) ? ' (' + vlbl(it.c, it.s) + ')' : ''} × ${it.q} = ${fmt(it.q * it.p)}`).join('\n') +
     (num(o.discount) ? `\n🏷️ خصم: ${fmt(o.discount)}` : '') + (num(o.ship) ? `\n🚚 شحن: ${fmt(o.ship)}` : '') +
@@ -818,11 +870,11 @@ function renderOrders() {
 const oMatch = (o, s) => s === 'الكل' ? true : s === 'مفتوحة' ? OPEN.includes(o.status) : s === 'عليها فلوس' ? live(o) && custDue(o) > 0 : o.status === s;
 function orderCard(o) {
   const i = STS.indexOf(o.status), nx = i > -1 && i < 3 ? STS[i + 1] : null, due = custDue(o);
-  return `<div class="oc"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${custArea(o) ? '📍 ' + esc(custArea(o)) + ' · ' : ''}${esc(o.phone || '')} ${o.address ? '· ' + esc(o.address) : ''}</small></b><span class="badge s-${o.status}">${ST_I[o.status] || ''} ${o.status}</span></div>
+  return `<div class="oc"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${custArea(o) ? '📍 ' + esc(custArea(o)) + ' · ' : ''}${esc(o.phone || '')} ${o.address ? '· ' + esc(o.address) : ''}</small></b>${o.payType === 'تقسيط' ? '<span class="badge s-اتجهز">📆 تقسيط</span>' : ''}<span class="badge s-${o.status}">${ST_I[o.status] || ''} ${o.status}</span></div>
     <div class="its">${(o.items || []).map(it => `<b>${esc(it.n)}</b> ${vlbl(it.c, it.s)} × ${it.q}`).join(' · ')}${o.channel ? ' · 📣 ' + esc(o.channel) : ''}${o.courier ? ' · 🛵 ' + esc(o.courier) : ''}${o.note ? '<br>📝 ' + esc(o.note) : ''}</div>
     <div class="mn"><div><span>المطلوب</span><strong>${fmt(o.total)}</strong></div><div><span>المدفوع</span><strong class="pos">${fmt(o.paid)}</strong></div><div><span>الباقي</span><strong class="${due && live(o) ? 'neg' : ''}">${live(o) ? fmt(due) : '—'}</strong></div></div>
     <div class="acts">${nx ? `<button class="ib go" onclick="setStatus('${o.id}','${nx}')">${ST_I[nx]} ${nx}</button>` : ''}
-      ${due && live(o) ? `<button class="ib" onclick="collect('${o.id}')">💰 حصّلي الباقي</button>` : ''}
+      ${due && live(o) ? `<button class="ib" onclick="collect('${o.id}')">💵 استلام دفعة</button>` : ''}
       <button class="ib" onclick='wa(${JSON.stringify(o.phone || '')},orderText(st.orders.find(x=>x.id==="${o.id}")))'>💬 الفاتورة</button>
       <button class="ib" onclick="editOrder('${o.id}')">✏️</button>
       ${live(o) ? `<button class="ib" onclick="arm(this,()=>setStatus('${o.id}','${o.status === 'اتسلّم' ? 'مرتجع' : 'اتلغى'}'))">${o.status === 'اتسلّم' ? '↩️ مرتجع' : '❌ إلغاء'}</button>` : `<button class="ib" onclick="setStatus('${o.id}','جديد')">♻️ رجّعيه</button>`}
@@ -834,7 +886,7 @@ let MF = { id: null, photo: '', data: null }, mCat = 'الكل', mOpen = null;
 function resetModel() {
   MF = { id: null, photo: '', data: null };
   ['#m_name', '#m_cat', '#m_sell', '#m_buy', '#m_colors', '#m_note'].forEach(i => $(i).value = '');
-  $('#m_sizes').value = cfg.sizes; setVc('#m_min', 1); $('#m_img').style.display = 'none'; $('#mFormT').textContent = '➕ موديل جديد';
+  $('#m_sizes').value = cfg.sizes; setVc('#m_min', 1); fillModelExtras('', lastCol()); $('#m_img').style.display = 'none'; $('#mFormT').textContent = '➕ موديل جديد';
 }
 async function gotPhoto(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
@@ -854,27 +906,40 @@ async function saveModel() {
     catch (e) { toast('⚠️ الصورة ما اترفعتش (' + e.message + ') — الموديل هيتحفظ من غير صورة'); }
   }
   const m = { id: MF.id || uid(), name, cat: $('#m_cat').value.trim(), colors: list($('#m_colors').value).join('، '), sizes: list($('#m_sizes').value).join('، '),
-    buy: num($('#m_buy').value), sell: num($('#m_sell').value), minQty: vcv('#m_min'), photo, note: $('#m_note').value.trim(), active: true };
+    buy: num($('#m_buy').value), sell: num($('#m_sell').value), minQty: vcv('#m_min'), photo, note: $('#m_note').value.trim(), active: true, collection: $('#m_col').value.trim(), supId: $('#m_sup').value };
   doOp(MF.id ? 'update' : 'add', 'models', m); toast(MF.id ? '✅ الموديل اتعدّل' : '✅ الموديل اتضاف'); mOpen = m.id; resetModel(); $('#mForm').open = false; renderModels();
 }
 function editModel(id) {
   const m = model(id); if (!m) return; go('models');
   MF = { id, photo: m.photo || '', data: null };
   $('#m_name').value = m.name; $('#m_cat').value = m.cat || ''; $('#m_sell').value = m.sell || ''; $('#m_buy').value = m.buy || '';
-  $('#m_colors').value = m.colors || ''; $('#m_sizes').value = m.sizes || ''; $('#m_note').value = m.note || ''; setVc('#m_min', num(m.minQty));
+  $('#m_colors').value = m.colors || ''; $('#m_sizes').value = m.sizes || ''; fillModelExtras(m.supId || '', m.collection || ''); $('#m_note').value = m.note || ''; setVc('#m_min', num(m.minQty));
   $('#m_img').src = m.photo || ''; $('#m_img').style.display = m.photo ? '' : 'none'; $('#mFormT').textContent = '✏️ تعديل ' + m.name; openForm('#mForm');
 }
+const cols = () => { const a = []; st.models.forEach(m => { if (m.collection) { const i = a.indexOf(m.collection); if (i > -1) a.splice(i, 1); a.push(m.collection); } }); return a.reverse(); };
+const lastCol = () => cols()[0] || '';
+let mCol = 'كل الكولكشنات';
+function fillModelExtras(sup, col) {
+  $('#m_sup').innerHTML = '<option value="">—</option>' + st.suppliers.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('#m_sup').value = sup || '';
+  $('#colList').innerHTML = cols().map(c => `<option value="${esc(c)}">`).join(''); $('#m_col').value = col || '';
+  instHint();
+}
+function instHint() { const v = num($('#m_sell').value); $('#m_instHint').innerHTML = v && num(cfg.instPct) ? `📆 سعر التقسيط: <b>${money(instPrice(v))}</b> (+${cfg.instPct}%)` : (v ? '📆 حطي نسبة زيادة التقسيط من ⚙️ الإعدادات' : ''); }
 function renderModels() {
+  const CL = cols(), sv = $('#m_sup').value;
+  $('#m_sup').innerHTML = '<option value="">—</option>' + st.suppliers.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('#m_sup').value = sv;
+  $('#colList').innerHTML = CL.map(c => `<option value="${esc(c)}">`).join('');
+  $('#mColChips').innerHTML = CL.length ? ['كل الكولكشنات', ...CL].map((c, i) => `<button class="${c === mCol ? 'on' : ''}" data-v="${esc(c)}" onclick="mCol=this.dataset.v;renderModels()">${i === 1 ? '🆕 ' : '📦 '}${esc(c)}</button>`).join('') : '';
   const cats = [...new Set(st.models.map(m => m.cat).filter(Boolean))];
   $('#catList').innerHTML = [...new Set([...cats, 'عباية', 'إسدال', 'طرحة', 'نقاب'])].map(c => `<option value="${esc(c)}">`).join('');
   $('#mCatChips').innerHTML = cats.length ? ['الكل', ...cats, 'موقوفة'].map(c => `<button class="${c === mCat ? 'on' : ''}" onclick="mCat='${esc(c)}';renderModels()">${esc(c)}</button>`).join('') : '';
   const q = $('#m_q').value.trim();
-  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors).includes(q)));
+  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors).includes(q)));
   $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)$('#modelDet').scrollIntoView({behavior:'smooth'})"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${money(m.sell)}</small></div></button>`; }).join('')
     || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش نتايج' : '🧕 ضيفي أول موديل من «موديل جديد» فوق'}</div>`;
   const m = mOpen && model(mOpen);
   $('#modelDet').innerHTML = m ? `<div class="md"><div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
-      <small>📂 ${esc(m.cat || '—')}<br>💰 البيع: <b class="pos">${money(m.sell)}</b> · 🧾 الشراء: ${money(m.buy)}<br>📈 مكسب القطعة: <b>${money(num(m.sell) - num(m.buy))}</b><br>🛍️ اتباع منه: ${D.sold[m.id] || 0} قطعة${m.note ? '<br>📝 ' + esc(m.note) : ''}</small></div></div>
+      <small>📂 ${esc(m.cat || '—')}${m.collection ? ' · 📦 ' + esc(m.collection) : ''}${m.supId && st.suppliers.find(x => x.id === m.supId) ? ' · 🚚 ' + esc(st.suppliers.find(x => x.id === m.supId).name) : ''}<br>💵 كاش: <b class="pos">${money(m.sell)}</b>${num(cfg.instPct) ? ' · 📆 تقسيط: <b>' + money(instPrice(m.sell)) + '</b>' : ''}<br>🧾 الشراء: ${money(m.buy)}<br>📈 مكسب القطعة: <b>${money(num(m.sell) - num(m.buy))}</b><br>🛍️ اتباع منه: ${D.sold[m.id] || 0} قطعة${m.note ? '<br>📝 ' + esc(m.note) : ''}</small></div></div>
     ${stockTable(m)}
     <div class="acts"><button class="ib go" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}')">🛒 اعملي طلب</button>
       <button class="ib" onclick="shareModel('${m.id}')">💬 ابعتيه لزبونة</button><button class="ib" onclick="editModel('${m.id}')">✏️ تعديل</button>
@@ -887,7 +952,7 @@ function stockTable(m) {
 }
 function shareModel(id) {
   const m = model(id); const avail = opts(m, 'colors').map(c => [c, opts(m, 'sizes').filter(s => qtyOf(id, c, s) > 0)]).filter(x => x[1].length);
-  wa('', `🧕 *${m.name}*\n💰 السعر: ${money(m.sell)}` + (m.note ? `\n✨ ${m.note}` : '') + (avail.length ? '\n\n📦 المتاح:\n' + avail.map(([c, ss]) => `▫️ ${c !== '-' ? c + ': ' : ''}${ss.filter(s => s !== '-').join('، ') || 'متاح'}`).join('\n') : '') + (m.photo ? `\n\n📷 ${m.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, '')}` : '') + `\n\n${cfg.shop} 🌸`);
+  wa('', `🧕 *${m.name}*\n💵 كاش: ${money(m.sell)}` + (num(cfg.instPct) ? `\n📆 تقسيط: ${money(instPrice(m.sell))}` : '') + (m.note ? `\n✨ ${m.note}` : '') + (avail.length ? '\n\n📦 المتاح:\n' + avail.map(([c, ss]) => `▫️ ${c !== '-' ? c + ': ' : ''}${ss.filter(s => s !== '-').join('، ') || 'متاح'}`).join('\n') : '') + (m.photo ? `\n\n📷 ${m.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, '')}` : '') + `\n\n${cfg.shop} 🌸`);
 }
 function toggleModel(id) { const m = model(id), on = !(m.active === false || m.active === 'FALSE'); doOp('update', 'models', { id, active: !on }); toast(on ? '⏸️ اتوقّف' : '▶️ رجع'); }
 function delModel(id) { if (st.orders.some(o => (o.items || []).some(i => i.m === id)) || st.purchases.some(p => (p.items || []).some(i => i.m === id))) { toast('⚠️ الموديل ده عليه طلبات — وقّفيه بدل ما تمسحيه'); return; } doOp('delete', 'models', id); mOpen = null; toast('🗑️ اتمسح'); }
@@ -927,39 +992,79 @@ function saveAdjust() {
 /* ===== 👩 الزبونات ===== */
 let CF = { id: null }, cFilter = 'الكل', cAreaF = 'كل المناطق';
 function setCF(f) { cFilter = f; renderCustomers(); }
-function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_addr', '#c_note'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
+function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_addr', '#c_note', '#c_old'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
 function saveCustomer() {
   const name = $('#c_name').value.trim(); if (!name) return toast('⚠️ اكتبي الاسم');
-  const c = { id: CF.id || uid(), name, phone: $('#c_phone').value.trim(), address: $('#c_addr').value.trim(), area: areaVal('c'), note: $('#c_note').value.trim() };
+  const c = { id: CF.id || uid(), name, phone: $('#c_phone').value.trim(), address: $('#c_addr').value.trim(), area: areaVal('c'), note: $('#c_note').value.trim(), oldBal: num($('#c_old').value) };
   if (!CF.id) c.created = today();
   doOp(CF.id ? 'update' : 'add', 'customers', c);
   if (CF.id) st.orders.filter(o => o.custId === c.id && o.custName !== name).forEach(o => doOp('update', 'orders', { id: o.id, custName: name }));
   toast('✅ اتحفظ'); resetCustomer(); $('#cForm').open = false;
 }
-function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; $('#c_phone').value = c.phone || ''; $('#c_addr').value = c.address || ''; $('#c_note').value = c.note || ''; areaChips('c', c.area || ''); $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
-function delCustomer(id) { if (st.orders.some(o => o.custId === id)) return toast('⚠️ الزبونة دي ليها طلبات — مينفعش تتمسح'); doOp('delete', 'customers', id); toast('🗑️ اتمسحت'); }
+function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; $('#c_phone').value = c.phone || ''; $('#c_addr').value = c.address || ''; $('#c_note').value = c.note || ''; $('#c_old').value = num(c.oldBal) || ''; areaChips('c', c.area || ''); $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
+function delCustomer(id) { if (st.orders.some(o => o.custId === id) || st.collections.some(p => p.custId === id)) return toast('⚠️ الزبونة دي ليها طلبات — مينفعش تتمسح'); doOp('delete', 'customers', id); toast('🗑️ اتمسحت'); }
+/* ===== 📒 كشف الحساب والدفعات ===== */
+function ledger(id) {
+  const c = st.customers.find(x => x.id === id) || {}, L = [];
+  if (num(c.oldBal)) L.push({ date: c.created || '', t: '📜 رصيد قديم', d: num(c.oldBal), k: 'old' });
+  st.orders.filter(o => o.custId === id && live(o)).forEach(o => { L.push({ date: o.date, t: `🛒 طلب #${o.no}${o.payType === 'تقسيط' ? ' 📆' : ''} · ${(o.items || []).map(i => i.n).join('، ')}`, d: num(o.total), k: 'o', id: o.id }); if (num(o.paid)) L.push({ date: o.date, t: `${M_I[o.payMethod] || '💵'} ${num(o.paid) >= num(o.total) ? 'دفعت' : 'مقدم'} طلب #${o.no}`, c: num(o.paid), k: 'op' }); });
+  st.collections.filter(p => p.custId === id).forEach(p => L.push({ date: p.date, t: `${M_I[p.method] || '💵'} دفعة ${p.method || ''}${p.ref ? ' · ' + p.ref : ''}${p.note ? ' · ' + p.note : ''}`, c: num(p.amount), k: 'p', id: p.id, photo: p.photo }));
+  L.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.k === 'old' ? -1 : b.k === 'old' ? 1 : 0));
+  let bal = 0; L.forEach(x => { bal += (x.d || 0) - (x.c || 0); x.bal = bal; });
+  return L;
+}
 function remindDue(id) {
-  const c = st.customers.find(x => x.id === id), os = st.orders.filter(o => o.custId === id && live(o) && custDue(o) > 0);
-  wa(c.phone, `أهلاً ${c.name} 🌸\nبفكّرك بالمبلغ المتبقي من ${cfg.shop}:\n` + os.map(o => `▫️ طلب #${o.no} (${o.date}): ${money(custDue(o))}`).join('\n') + `\n\n💰 الإجمالي: ${money(D.cust[id].due)}\nشكراً ليكي 🙏`);
+  const c = st.customers.find(x => x.id === id), k = D.cust[id], L = ledger(id).slice(-8);
+  wa(c.phone, `أهلاً ${c.name} 🌸\nده كشف حسابك من ${cfg.shop}:\n\n` + L.map(x => `▫️ ${x.date ? x.date.slice(5).split('-').reverse().join('/') + ' ' : ''}${x.t.replace(/ · .*$/, '')}: ${x.d ? '+' + fmt(x.d) : '−' + fmt(x.c)}`).join('\n') + `\n\n💰 الباقي عليكي: *${money(k.due)}*` + (k.late ? `\n⏰ ميعاد القسط عدّى، ياريت تبعتي دفعة 🙏` : '') + `\n\nفودافون كاش / إنستاباي أو كاش ✨\nشكراً ليكي 🌸`);
+}
+let PY = { shot: null };
+function resetPay() { PY = { shot: null }; ['#k_name', '#k_amt', '#k_ref', '#k_note'].forEach(i => $(i).value = ''); $('#k_date').value = today(); $('#k_img').style.display = 'none'; chipsInto('#k_method', METHODS, 'كاش'); payHint(); }
+function openPay(custId, amt) {
+  const c = st.customers.find(x => x.id === custId); go('customers'); resetPay();
+  if (c) $('#k_name').value = c.name; if (amt) $('#k_amt').value = amt; payHint(); openForm('#kForm');
+}
+function payHint() {
+  const c = st.customers.find(x => x.name === $('#k_name').value.trim()), k = c && D.cust[c.id], a = num($('#k_amt').value);
+  $('#k_hint').innerHTML = c ? `💳 عليها دلوقتي: <b>${money(k ? k.due : 0)}</b>${a ? ` ← بعد الدفعة: <b>${money(Math.max(0, (k ? k.bal : 0) - a))}</b>` : ''}` : ($('#k_name').value ? '⚠️ الاسم ده مش متسجل في الزبونات' : '');
+}
+async function gotShot(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    PY.shot = cv.toDataURL('image/jpeg', 0.8); $('#k_img').src = PY.shot; $('#k_img').style.display = '';
+  } catch (e) { toast('⚠️ الصورة ما اتفتحتش'); }
+}
+async function savePay() {
+  const c = st.customers.find(x => x.name === $('#k_name').value.trim()); if (!c) return toast('⚠️ اختاري زبونة متسجلة');
+  const a = num($('#k_amt').value); if (!a) return toast('⚠️ اكتبي المبلغ');
+  let photo = '';
+  if (PY.shot) { toast('⏳ بيرفع صورة التحويل…'); try { photo = (await api('upload', { data: PY.shot.split(',')[1], mime: 'image/jpeg', name: 'تحويل_' + c.name.replace(/\s+/g, '_') + '_' + Date.now() + '.jpg' })).url; } catch (e) { toast('⚠️ الصورة ما اترفعتش — الدفعة هتتحفظ من غيرها'); } }
+  doOp('add', 'collections', { id: uid(), date: $('#k_date').value || today(), custId: c.id, name: c.name, amount: a, method: segVal('#k_method') || 'كاش', ref: $('#k_ref').value.trim(), photo, note: $('#k_note').value.trim() });
+  toast('✅ اتسجّلت دفعة ' + money(a) + ' — الباقي ' + money(D.cust[c.id] ? D.cust[c.id].due : 0)); resetPay(); $('#kForm').open = false;
 }
 function renderCustomers() {
   const cs = st.customers, tot = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
+  const lateN = Object.values(D.cust).filter(k => k.late).length;
   $('#custKpis').innerHTML = `<div class="kpi"><span>👩 عدد الزبونات</span><strong>${cs.length}</strong></div><div class="kpi ${tot ? 'neg' : ''}"><span>💳 فلوس عندهم</span><strong>${money(tot)}</strong></div>`;
-  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f}</button>`).join('');
+  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'متأخرة', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f === 'متأخرة' ? '⏰ ' : ''}${f}${f === 'متأخرة' && lateN ? ' (' + lateN + ')' : ''}</button>`).join('');
   const AR = areas(), noA = cs.filter(c => !c.area).length;
   $('#cArea').innerHTML = ['كل المناطق', ...AR, ...(noA ? ['من غير منطقة'] : [])].map(a => { const n = a === 'كل المناطق' ? cs.length : a === 'من غير منطقة' ? noA : cs.filter(c => c.area === a).length; return `<button class="${a === cAreaF ? 'on' : ''}" data-v="${esc(a)}" onclick="cAreaF=this.dataset.v;renderCustomers()">📍 ${esc(a)} (${n})</button>`; }).join('');
   const q = $('#c_q').value.trim(), K = id => D.cust[id] || { n: 0, spent: 0, due: 0, last: '' };
   let L = cs.filter(c => (cAreaF === 'كل المناطق' || (cAreaF === 'من غير منطقة' ? !c.area : c.area === cAreaF)) && (!q || (c.name + ' ' + c.phone + ' ' + c.address + ' ' + (c.area || '')).includes(q)));
   if (cFilter === 'عليها فلوس') L = L.filter(c => K(c.id).due > 0).sort((a, b) => K(b.id).due - K(a.id).due);
+  else if (cFilter === 'متأخرة') L = L.filter(c => K(c.id).late).sort((a, b) => (K(a.id).lastPay || K(a.id).last).localeCompare(K(b.id).lastPay || K(b.id).last));
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || ''));
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.late ? '<span class="badge s-اتلغى">⏰ متأخرة</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
-    <div class="mn"><div><span>الطلبات</span><strong>${k.n}</strong></div><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>آخر طلب</span><strong style="font-size:12px">${k.last ? dayLbl(k.last) : '—'}</strong></div></div>
-    <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📜 طلباتها</summary><div class="in">${st.orders.filter(o => o.custId === c.id).sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="item"><div class="t"><b>#${o.no} · ${dayLbl(o.date)}</b><small>${(o.items || []).map(i => esc(i.n) + ' ' + vlbl(i.c, i.s)).join('، ')}</small></div><span class="badge s-${o.status}">${o.status}</span><span class="v">${fmt(o.total)}</span></div>`).join('') || '<div class="empty">مفيش طلبات</div>'}</div></details>
+    <div class="mn"><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>عليها</span><strong class="${k.due ? 'neg' : 'pos'}">${fmt(k.due)}</strong></div><div><span>آخر دفعة</span><strong style="font-size:12px">${k.lastPay ? dayLbl(k.lastPay) : '—'}</strong></div></div>
+    <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📒 كشف الحساب</summary><div class="in">${ledger(c.id).reverse().map(x => `<div class="item"><div class="t"><b>${esc(x.t)}</b><small>${x.date ? dayLbl(x.date) : ''} · الرصيد ${fmt(x.bal)}</small></div><span class="v ${x.c ? 'pos' : ''}">${x.d ? '+' + fmt(x.d) : '−' + fmt(x.c)}</span>${x.photo ? `<button class="ib" onclick="location.href='${esc(x.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, ''))}'">🖼️</button>` : ''}${x.k === 'p' ? `<button class="ib del" onclick="arm(this,()=>{doOp('delete','collections','${x.id}');toast('🗑️ اتمسحت')})">🗑️</button>` : x.k === 'o' ? `<button class="ib" onclick="editOrder('${x.id}')">✏️</button>` : ''}</div>`).join('') || '<div class="empty">مفيش حركة</div>'}</div></details>
     <div class="acts">${c.phone ? `<button class="ib" onclick='wa(${JSON.stringify(c.phone)},"")'>💬 واتساب</button><button class="ib" onclick='call(${JSON.stringify(c.phone)})'>📞 اتصال</button>` : ''}
-      ${k.due && c.phone ? `<button class="ib go" onclick="remindDue('${c.id}')">💳 فكّريها بالباقي</button>` : ''}
+      ${k.due ? `<button class="ib go" onclick="openPay('${c.id}')">💵 استلام دفعة</button>` : ''}
+      ${c.phone && (k.due || k.n) ? `<button class="ib" onclick="remindDue('${c.id}')">💬 كشف الحساب</button>` : ''}
       <button class="ib" onclick="newOrder();$('#o_name').value=${esc(JSON.stringify(c.name))};custFill()">🛒 طلب</button>
       <button class="ib" onclick="editCustomer('${c.id}')">✏️</button><button class="ib del" onclick="arm(this,()=>delCustomer('${c.id}'))">🗑️</button></div></div>`; }).join('')
     || '<div class="empty">📭 مفيش زبونات هنا — بتتضاف لوحدها مع أول طلب</div>';
@@ -967,13 +1072,13 @@ function renderCustomers() {
 
 /* ===== 🚚 الموردين ===== */
 let SF = { id: null }, PF = { id: null, items: [] };
-function resetSupplier() { SF = { id: null }; ['#sp_name', '#sp_phone', '#sp_note'].forEach(i => $(i).value = ''); $('#sFormT').textContent = '➕ مورد جديد'; }
+function resetSupplier() { SF = { id: null }; ['#sp_name', '#sp_phone', '#sp_note', '#sp_old'].forEach(i => $(i).value = ''); $('#sFormT').textContent = '➕ مورد جديد'; }
 function saveSupplier() {
   const name = $('#sp_name').value.trim(); if (!name) return toast('⚠️ اكتبي اسم المورد');
-  doOp(SF.id ? 'update' : 'add', 'suppliers', { id: SF.id || uid(), name, phone: $('#sp_phone').value.trim(), note: $('#sp_note').value.trim() });
+  doOp(SF.id ? 'update' : 'add', 'suppliers', { id: SF.id || uid(), name, phone: $('#sp_phone').value.trim(), note: $('#sp_note').value.trim(), oldBal: num($('#sp_old').value) });
   toast('✅ اتحفظ'); resetSupplier(); $('#sForm').open = false;
 }
-function editSupplier(id) { const s = st.suppliers.find(x => x.id === id); SF = { id }; $('#sp_name').value = s.name; $('#sp_phone').value = s.phone || ''; $('#sp_note').value = s.note || ''; $('#sFormT').textContent = '✏️ تعديل ' + s.name; openForm('#sForm'); }
+function editSupplier(id) { const s = st.suppliers.find(x => x.id === id); SF = { id }; $('#sp_name').value = s.name; $('#sp_phone').value = s.phone || ''; $('#sp_note').value = s.note || ''; $('#sp_old').value = num(s.oldBal) || ''; $('#sFormT').textContent = '✏️ تعديل ' + s.name; openForm('#sForm'); }
 function delSupplier(id) { if (st.purchases.some(p => p.supId === id) || st.payments.some(p => p.supId === id)) return toast('⚠️ المورد ده عليه حركة — مينفعش يتمسح'); doOp('delete', 'suppliers', id); toast('🗑️ اتمسح'); }
 function fillSupSelects() {
   const o = st.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('') || '<option value="">ضيفي مورد الأول</option>';
@@ -1002,7 +1107,7 @@ function savePurchase() {
   const s = st.suppliers.find(x => x.id === $('#p_sup').value); if (!s) return toast('⚠️ ضيفي المورد الأول من «مورد جديد»');
   if (!PF.items.length) return toast('⚠️ ضيفي أصناف للفاتورة');
   const total = PF.items.reduce((a, i) => a + i.q * i.p, 0);
-  doOp(PF.id ? 'update' : 'add', 'purchases', { id: PF.id || uid(), date: $('#p_date').value || today(), supId: s.id, supName: s.name, items: PF.items, total, paid: num($('#p_paid').value), note: $('#p_note').value.trim() });
+  doOp(PF.id ? 'update' : 'add', 'purchases', { id: PF.id || uid(), date: $('#p_date').value || today(), supId: s.id, supName: s.name, items: PF.items, total, paid: $('#p_paid').value === '' ? total : num($('#p_paid').value), note: $('#p_note').value.trim() });
   PF.items.forEach(it => { const m = model(it.m); if (m && it.p && num(m.buy) !== it.p) doOp('update', 'models', { id: m.id, buy: it.p }); });
   toast('✅ البضاعة دخلت المخزون'); resetPurchase(); $('#pForm').open = false;
 }
@@ -1064,11 +1169,15 @@ function renderReports() {
     <div class="kpi"><span>📈 مكسب البضاعة</span><strong>${money(sales - cogs)}</strong></div><div class="kpi"><span>💸 المصاريف</span><strong>${money(exp)}</strong></div>
     <div class="kpi"><span>🛒 عدد الطلبات</span><strong>${os.length}</strong></div><div class="kpi"><span>👗 قطع اتباعت</span><strong>${pcs}</strong></div>
     <div class="kpi"><span>📊 متوسط الطلب</span><strong>${money(os.length ? sales / os.length : 0)}</strong></div><div class="kpi"><span>↩️ مرتجع / ملغي</span><strong>${all.length - os.length}</strong></div>
+    <div class="kpi"><span>💵 مبيعات كاش</span><strong>${money(os.filter(o => o.payType !== 'تقسيط').reduce((a, o) => a + num(o.total), 0))}</strong></div><div class="kpi"><span>📆 مبيعات تقسيط</span><strong>${money(os.filter(o => o.payType === 'تقسيط').reduce((a, o) => a + num(o.total), 0))}</strong></div>
     <div class="kpi"><span>🚚 شحن اتحصّل</span><strong>${money(ship)}</strong></div><div class="kpi"><span>📥 بضاعة اشتريتيها</span><strong>${money(bought)}</strong></div>`;
   const best = {}, vr = {}, ch = {};
   os.forEach(o => { ch[o.channel || 'غير محدد'] = (ch[o.channel || 'غير محدد'] || 0) + 1; (o.items || []).forEach(i => { const b = best[i.m] || (best[i.m] = [i.n, 0, 0]); b[1] += num(i.q); b[2] += num(i.q) * (num(i.p) - num(i.b)); const k = vlbl(i.c, i.s) || '—'; vr[k] = (vr[k] || 0) + num(i.q); }); });
   $('#repBest').innerHTML = bars(Object.values(best).sort((a, b) => b[1] - a[1]).slice(0, 10).map(b => [b[0], b[1], 'مكسب ' + fmt(b[2])]), ' قطعة');
   $('#repVar').innerHTML = '<div class="bars">' + bars(Object.entries(vr).sort((a, b) => b[1] - a[1]).slice(0, 15), ' قطعة') + '</div>';
+  const pm = {}; os.forEach(o => { if (num(o.paid)) pm[o.payMethod || 'كاش'] = (pm[o.payMethod || 'كاش'] || 0) + num(o.paid); });
+  st.collections.filter(p => String(p.date).slice(0, 7) === M).forEach(p => pm[p.method || 'كاش'] = (pm[p.method || 'كاش'] || 0) + num(p.amount));
+  $('#repPay').innerHTML = bars(Object.entries(pm).sort((a, b) => b[1] - a[1]).map(([k, v]) => [(M_I[k] || '💵') + ' ' + k, v]));
   const ar = {}; os.forEach(o => { const a = custArea(o) || 'من غير منطقة', x = ar[a] || (ar[a] = [a, 0, 0]); x[1] += num(o.subtotal) - num(o.discount); x[2]++; });
   $('#repArea').innerHTML = bars(Object.values(ar).sort((a, b) => b[1] - a[1]).map(x => [x[0], x[1], x[2] + ' طلب']));
   $('#repChan').innerHTML = bars(Object.entries(ch).sort((a, b) => b[1] - a[1]), ' طلب');
@@ -1083,14 +1192,15 @@ function renderReports() {
 
 /* ===== 🔍 السجل ===== */
 let lKind = 'الكل';
-const KINDS = { 'الكل': '📋', 'طلبات': '🛒', 'بضاعة': '📥', 'دفعات': '💵', 'مصاريف': '💸', 'جرد': '⚖️' };
+const KINDS = { 'الكل': '📋', 'طلبات': '🛒', 'تحصيل': '💵', 'بضاعة': '📥', 'دفعات': '🚚', 'مصاريف': '💸', 'جرد': '⚖️' };
 function renderLog() {
   if (!F.log) fbar('log', renderLog);
   $('#lKinds').innerHTML = Object.keys(KINDS).map(k => `<button class="${k === lKind ? 'on' : ''}" onclick="lKind='${k}';renderLog()">${KINDS[k]} ${k}</button>`).join('');
   const R = [];
   if (/الكل|طلبات/.test(lKind)) st.orders.forEach(o => R.push({ date: o.date, k: '🛒', t: `طلب #${o.no} · ${o.custName}`, s: (o.items || []).map(i => i.n + ' ' + vlbl(i.c, i.s)).join('، ') + ' · ' + o.status, v: o.total, ed: `editOrder('${o.id}')`, del: ['orders', o.id] }));
   if (/الكل|بضاعة/.test(lKind)) st.purchases.forEach(p => R.push({ date: p.date, k: '📥', t: 'بضاعة من ' + p.supName, s: (p.items || []).map(i => i.n + ' ' + vlbl(i.c, i.s) + ' ×' + i.q).join('، '), v: p.total, ed: `editPurchase('${p.id}')`, del: ['purchases', p.id] }));
-  if (/الكل|دفعات/.test(lKind)) st.payments.forEach(y => R.push({ date: y.date, k: '💵', t: 'دفعة لـ ' + y.name, s: y.note || '', v: y.amount, del: ['payments', y.id] }));
+  if (/الكل|تحصيل/.test(lKind)) st.collections.forEach(p => R.push({ date: p.date, k: M_I[p.method] || '💵', t: 'دفعة من ' + p.name, s: (p.method || '') + (p.ref ? ' · ' + p.ref : '') + (p.note ? ' · ' + p.note : ''), v: p.amount, del: ['collections', p.id] }));
+  if (/الكل|دفعات/.test(lKind)) st.payments.forEach(y => R.push({ date: y.date, k: '💵', t: 'دفعة للمورد ' + y.name, s: y.note || '', v: y.amount, del: ['payments', y.id] }));
   if (/الكل|مصاريف/.test(lKind)) st.expenses.forEach(e => R.push({ date: e.date, k: '💸', t: e.cat, s: e.note || '', v: e.amount, ed: `editExpense('${e.id}')`, del: ['expenses', e.id] }));
   if (/الكل|جرد/.test(lKind)) st.adjust.forEach(a => R.push({ date: a.date, k: '⚖️', t: 'جرد: ' + a.name + ' ' + vlbl(a.color, a.size), s: a.reason || '', v: (num(a.qty) > 0 ? '+' : '') + a.qty, del: ['adjust', a.id] }));
   const L = R.filter(r => inF('log', r.date, r.t + ' ' + r.s + ' ' + r.v)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -1100,12 +1210,12 @@ function renderLog() {
 /* ===== ⚙️ الإعدادات ===== */
 function fillSettings() {
   $('#s_url').value = cfg.url; $('#s_token').value = cfg.token; $('#s_shop').value = cfg.shop; $('#s_cur').value = cfg.cur; $('#s_cc').value = cfg.cc;
-  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#verLbl').textContent = APP_V;
+  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#s_inst').value = num(cfg.instPct) || ''; $('#s_due').value = num(cfg.dueDays) || 30; $('#verLbl').textContent = APP_V;
   $('#setLink').open = !cfg.url; const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; $('#scrInfo').innerHTML = `📐 مقاس الشاشة في التطبيق: <b>${innerWidth}×${innerHeight}</b> · دقة ×${(devicePixelRatio || 1).toFixed(1)} · متصفح ${wv || '؟'}${wv && +wv < 90 ? ' <b style="color:var(--amb)">— حدّث «Android System WebView» من المتجر</b>' : ''}`; renderThemes(); [...$('#s_edge').children].forEach(b => b.classList.toggle('on', +b.dataset.v === num(cfg.edge)));
 }
 function readSettings() {
   cfg = Object.assign(cfg, { url: $('#s_url').value.trim(), token: $('#s_token').value.trim(), shop: $('#s_shop').value.trim() || DEF_CFG.shop, cur: $('#s_cur').value.trim() || 'ج.م',
-    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans, areas: $('#s_areas').value.trim() });
+    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans, areas: $('#s_areas').value.trim(), instPct: num($('#s_inst').value), dueDays: num($('#s_due').value) || 30 });
   LS.set('ba_cfg', cfg);
 }
 async function saveSettings() { const had = cfg.url; readSettings(); toast('✅ الإعدادات اتحفظت'); renderHeader(); resetExpense(); if (cfg.url && cfg.url !== had) await reloadAll(); go('home'); }
@@ -1176,8 +1286,9 @@ const IC = {
 $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" viewBox="0 0 24 24"><path d="${IC[e.dataset.ic]}"/></svg>`));
 
 /* ===== البداية ===== */
+$('#m_sell').addEventListener('input', instHint);
 $('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
-resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); $('#y_date').value = today();
+resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); resetPay(); $('#y_date').value = today();
 if (isApk) { $('#contactBtn').style.display = ''; $('#contactBtn2').style.display = ''; }
 renderAll();
 if (cfg.url) reloadAll(true); else updSync();
