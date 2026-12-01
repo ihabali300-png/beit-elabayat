@@ -4,15 +4,16 @@
  * بعدين: Deploy ← New deployment ← Web app ← Execute as: Me ← Who has access: Anyone ← Deploy
  * بعد أي تعديل: Deploy ← Manage deployments ← ✏️ ← Version: New version ← Deploy (نفس الرابط)
  */
+const SCRIPT_V = 2;
 const TOKEN = '';            // لو عايز كلمة سر بسيطة اكتبها هنا وفي إعدادات التطبيق
 const PHOTOS = 'بيت العبايات - صور';
 
 // كل تاب: [الاسم في الشيت, الأعمدة (key|عنوان عربي)]
 const TABS = {
   models:    ['الموديلات', 'id|كود,name|الموديل,cat|النوع,colors|الألوان,sizes|المقاسات,buy|سعر الشراء,sell|سعر البيع,minQty|أقل كمية,photo|الصورة,note|ملاحظات,active|شغال'],
-  customers: ['الزبونات',  'id|كود,name|الاسم,phone|الموبايل,address|العنوان,note|ملاحظات,created|تاريخ الإضافة'],
+  customers: ['الزبونات',  'id|كود,name|الاسم,phone|الموبايل,address|العنوان,note|ملاحظات,created|تاريخ الإضافة,area|المنطقة'],
   suppliers: ['الموردين',  'id|كود,name|الاسم,phone|الموبايل,note|ملاحظات'],
-  orders:    ['الطلبات',   'id|كود,date|التاريخ,no|رقم الطلب,custId|كود الزبونة,custName|الزبونة,phone|الموبايل,address|العنوان,items|الأصناف,subtotal|الإجمالي,discount|الخصم,ship|الشحن,total|المطلوب,paid|المدفوع,status|الحالة,channel|جاي منين,courier|المندوب,note|ملاحظات'],
+  orders:    ['الطلبات',   'id|كود,date|التاريخ,no|رقم الطلب,custId|كود الزبونة,custName|الزبونة,phone|الموبايل,address|العنوان,items|الأصناف,subtotal|الإجمالي,discount|الخصم,ship|الشحن,total|المطلوب,paid|المدفوع,status|الحالة,channel|جاي منين,courier|المندوب,note|ملاحظات,area|المنطقة'],
   purchases: ['المشتريات', 'id|كود,date|التاريخ,supId|كود المورد,supName|المورد,items|الأصناف,total|الإجمالي,paid|المدفوع,note|ملاحظات'],
   payments:  ['دفعات الموردين', 'id|كود,date|التاريخ,supId|كود المورد,name|المورد,amount|المبلغ,note|ملاحظات'],
   expenses:  ['المصاريف',  'id|كود,date|التاريخ,cat|البند,amount|المبلغ,note|ملاحظات'],
@@ -32,7 +33,7 @@ function doPost(e) {
     if (TOKEN && b.token !== TOKEN) return out({ ok: false, error: 'كلمة السر غلط' });
     setup_();
     switch (b.action) {
-      case 'ping': return out({ ok: true });
+      case 'ping': return out({ ok: true, v: SCRIPT_V });
       case 'load': return out(load_());
       case 'add': return out(add_(b.sheet, b.record));
       case 'update': return out(update_(b.sheet, b.record));
@@ -55,9 +56,13 @@ function sh_(k) {
 function setup_() {
   const ss = SpreadsheetApp.getActive();
   Object.keys(TABS).forEach(function (k) {
-    if (ss.getSheetByName(TABS[k][0])) return;
-    const s = ss.insertSheet(TABS[k][0]);
     const h = cols_(k).map(function (c) { return c[1]; });
+    const old = ss.getSheetByName(TABS[k][0]);
+    if (old) {   // أعمدة جديدة اتضافت في إصدار أحدث
+      if (old.getLastColumn() < h.length) old.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#a3e635');
+      return;
+    }
+    const s = ss.insertSheet(TABS[k][0]);
     s.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold').setBackground('#a3e635');
     s.setFrozenRows(1);
     s.setRightToLeft(true);
@@ -79,7 +84,7 @@ function findRow_(s, id) {
   return -1;
 }
 function load_() {
-  const res = { ok: true };
+  const res = { ok: true, v: SCRIPT_V };
   Object.keys(TABS).forEach(function (k) {
     const s = sh_(k), c = cols_(k), last = s.getLastRow();
     res[k] = [];

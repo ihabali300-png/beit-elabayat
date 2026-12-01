@@ -84,6 +84,8 @@ textarea{min-height:60px;resize:vertical}
 .chipsel button small{color:var(--mut);font-size:11px;margin-inline-start:3px}
 .chipsel button.on{border-color:var(--acc);background:var(--sel);color:var(--acc)}
 .chipsel button.z{opacity:.5}
+.chipsel button.add{border-style:dashed;color:var(--acc);background:none}
+.addarea{display:none;gap:6px;margin-bottom:6px}.addarea.on{display:flex}.addarea input{padding:8px 10px;font-size:14px}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
 .chips button{border:1px solid var(--bd);background:var(--in);color:var(--mut);border-radius:20px;padding:4px 10px;font-family:inherit;font-weight:800;font-size:12.5px}
 .chips button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
@@ -243,7 +245,9 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
           <datalist id="custList"></datalist></div>
         <div><label>📱 الموبايل</label><input id="o_phone" inputmode="tel" dir="ltr"></div>
         <div><label>📅 التاريخ</label><input id="o_date" type="date"></div>
-        <div class="full"><label>📍 العنوان</label><input id="o_addr"></div>
+        <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="o_area"></div>
+          <div class="addarea" id="o_areaAdd"><input id="o_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('o')">✓ ضيفي</button></div></div>
+        <div class="full"><label>🏠 العنوان بالتفصيل</label><input id="o_addr"></div>
       </div>
       <div class="card" style="margin:12px 0 0;padding:10px">
         <label>🧕 اختاري الموديل</label>
@@ -267,6 +271,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="btnrow"><button class="btn" onclick="saveOrder()">💾 حفظ الطلب</button><button class="btn sec" onclick="resetOrder()">مسح</button></div>
     </div></details>
     <div class="chips" id="oStChips"></div>
+    <div class="chips" id="oArea"></div>
     <div id="fb-orders"></div>
     <div id="orderList"></div>
   </section>
@@ -325,13 +330,16 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div class="grid">
         <div class="full"><label>👩 الاسم</label><div style="display:flex;gap:6px"><input id="c_name"><button class="ib" id="contactBtn2" style="display:none" onclick="pickContact('c')">📇</button></div></div>
         <div><label>📱 الموبايل</label><input id="c_phone" inputmode="tel" dir="ltr"></div>
-        <div><label>📍 العنوان</label><input id="c_addr"></div>
+        <div><label>🏠 العنوان</label><input id="c_addr"></div>
+        <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="c_area"></div>
+          <div class="addarea" id="c_areaAdd"><input id="c_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('c')">✓ ضيفي</button></div></div>
         <div class="full"><label>📝 ملاحظات (مقاسها، ألوانها المفضلة…)</label><input id="c_note"></div>
       </div>
       <div class="btnrow"><button class="btn" onclick="saveCustomer()">💾 حفظ</button><button class="btn sec" onclick="resetCustomer()">مسح</button></div>
     </div></details>
     <div class="kpis" id="custKpis"></div>
     <input id="c_q" placeholder="🔍 دوّري بالاسم أو الرقم…" oninput="renderCustomers()" style="margin-bottom:8px">
+    <div class="chips" id="cArea"></div>
     <div class="chips" id="cChips"></div>
     <div id="custList2"></div>
   </section>
@@ -395,6 +403,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
     <div class="kpis" id="repKpis"></div>
     <details class="cur"><summary>🏆 الأكتر مبيعاً</summary><div class="in bars" id="repBest"></div></details>
     <details class="cur"><summary>🎨 المبيعات حسب اللون والمقاس</summary><div class="in" id="repVar"></div></details>
+    <details class="cur"><summary>📍 المبيعات حسب المنطقة</summary><div class="in bars" id="repArea"></div></details>
     <details class="cur"><summary>📣 الطلبات جاية منين</summary><div class="in bars" id="repChan"></div></details>
     <details class="cur"><summary>💸 المصاريف حسب البند</summary><div class="in bars" id="repExp"></div></details>
     <details class="cur"><summary>📆 يوم بيوم</summary><div class="in tbl" id="repDaily"></div></details>
@@ -427,6 +436,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
       <div><label>🌍 كود الدولة للواتساب</label><input id="s_cc" dir="ltr" inputmode="numeric"></div>
       <div class="full"><label>📏 المقاسات الافتراضية</label><input id="s_sizes"></div>
       <div class="full"><label>💸 بنود المصاريف</label><textarea id="s_cats"></textarea></div>
+      <div class="full"><label>📍 المناطق</label><textarea id="s_areas"></textarea></div>
       <div class="full"><label>📣 مصادر الطلبات</label><textarea id="s_chans"></textarea></div>
     </div></div></details>
     <button class="btn" onclick="saveSettings()">💾 حفظ الإعدادات</button>
@@ -450,7 +460,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 6;
+const APP_V = 7;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -458,7 +468,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('⚠️ مساحة التخزين مليانة'); } }
 };
 const DEF_CFG = { url: 'https://script.google.com/macros/s/AKfycbwxxv65tNrG0RdDh9ryPun7P9LC7IVsDB6rg8GWK4GM269CHPMwHarFrXZIuljXOqhY/exec', token: '', shop: 'بيت العبايات', cur: 'ج.م', cc: '20', sizes: '52، 54، 56، 58، 60',
-  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف' };
+  cats: 'شحن ومندوب، تغليف وأكياس، إعلانات، مواصلات، تصوير، إيجار، أخرى', chans: 'واتساب، فيسبوك، إنستجرام، تيك توك، معارف', areas: 'العوضلاب، العقيدي، سلايمة، الموظفين، المشروع' };
 let cfg = Object.assign({}, DEF_CFG, LS.get('ba_cfg', {}));
 if (!cfg.url) cfg.url = DEF_CFG.url;
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -533,6 +543,7 @@ async function load(quiet) {
     const s = emptySt(); TABLES.forEach(t => s[t] = (j[t] || []).map(r => Object.assign(r, { id: String(r.id) })));
     s.orders.forEach(o => { if (typeof o.items === 'string') try { o.items = JSON.parse(o.items); } catch (e) { o.items = []; } o.items = o.items || []; });
     s.purchases.forEach(o => { if (typeof o.items === 'string') try { o.items = JSON.parse(o.items); } catch (e) { o.items = []; } o.items = o.items || []; });
+    if (!(+j.v >= 2) && !sessionStorage.getItem('ba_gsw')) { sessionStorage.setItem('ba_gsw', 1); setTimeout(() => toast('⚠️ كود الشيت لسه قديم — حدّثه وانشره إصدار جديد'), 1200); }
     queue.forEach(op => applyOp(s, op));
     st = s; LS.set('ba_cache', st); return true;
   } catch (e) { if (!quiet) toast(navigator.onLine === false ? '📴 بدون نت — بيعرض آخر بيانات محفوظة' : '⚠️ ' + e.message); return false; }
@@ -649,6 +660,21 @@ window.onContactPicked = c => {
   else { $('#o_name').value = c.name; $('#o_phone').value = c.phone; custFill(); }
 };
 
+/* ===== 📍 المناطق ===== */
+const areas = () => [...new Set([...list(cfg.areas), ...st.customers.map(c => c.area).filter(Boolean)])];
+const custArea = o => o.area || (st.customers.find(c => c.id === o.custId) || {}).area || '';
+function areaChips(k, val) {
+  $('#' + k + '_area').innerHTML = areas().map(a => `<button data-v="${esc(a)}" class="${a === val ? 'on' : ''}" onclick="areaTap(this)">${esc(a)}</button>`).join('') + `<button class="add" onclick="$('#${k}_areaAdd').classList.toggle('on');$('#${k}_areaNew').focus()">➕ منطقة جديدة</button>`;
+  $('#' + k + '_areaAdd').classList.remove('on');
+}
+function areaTap(b) { const on = b.classList.contains('on'); segPick(b); if (on) b.classList.remove('on'); }
+function addArea(k) {
+  const a = $('#' + k + '_areaNew').value.trim(); if (!a) return;
+  if (!list(cfg.areas).includes(a)) { cfg.areas = [...list(cfg.areas), a].join('، '); LS.set('ba_cfg', cfg); }
+  $('#' + k + '_areaNew').value = ''; areaChips(k, a); toast('📍 اتضافت ' + a);
+}
+const areaVal = k => { const b = $('#' + k + '_area button.on'); return b ? b.dataset.v : ''; };
+
 /* ===== 🏠 الرئيسية ===== */
 function renderHome() {
   const t = today(), m = curMonth();
@@ -685,19 +711,19 @@ const vlbl = (c, s) => [c, s].filter(x => x && x !== '-').join(' / ');
 
 /* ===== 🛒 الطلبات ===== */
 let OF = { id: null, items: [], sel: null };
-let oSt = 'مفتوحة';
+let oSt = 'مفتوحة', oArea = 'كل المناطق';
 function setOSt(s) { oSt = s; renderOrders(); }
 function newOrder() { go('orders'); resetOrder(); openForm('#oForm'); }
 function resetOrder() {
   OF = { id: null, items: [], sel: null };
   ['#o_name', '#o_phone', '#o_addr', '#o_disc', '#o_ship', '#o_paid', '#o_courier', '#o_note', '#o_ms'].forEach(i => $(i).value = '');
   $('#o_date').value = today(); $('#oFormT').textContent = '➕ طلب جديد';
-  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]);
+  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', '');
   renderPick(); renderCart();
 }
 function custFill() {
   const n = $('#o_name').value.trim(), c = st.customers.find(x => x.name === n);
-  if (c) { if (!$('#o_phone').value) $('#o_phone').value = c.phone || ''; if (!$('#o_addr').value) $('#o_addr').value = c.address || ''; }
+  if (c) { if (!$('#o_phone').value) $('#o_phone').value = c.phone || ''; if (!$('#o_addr').value) $('#o_addr').value = c.address || ''; if (c.area && !areaVal('o')) areaChips('o', c.area); }
 }
 function renderPick() {
   const q = $('#o_ms').value.trim();
@@ -746,13 +772,13 @@ function saveOrder() {
   if (!name) return toast('⚠️ اكتبي اسم الزبونة');
   if (OF.sel && !OF.items.length) cartAdd();
   if (!OF.items.length) return toast('⚠️ ضيفي موديل واحد على الأقل');
-  const phone = $('#o_phone').value.trim(), addr = $('#o_addr').value.trim();
+  const phone = $('#o_phone').value.trim(), addr = $('#o_addr').value.trim(), area = areaVal('o');
   let c = st.customers.find(x => x.name === name && (!phone || !x.phone || x.phone === phone));
-  if (!c) { c = { id: uid(), name, phone, address: addr, note: '', created: today() }; doOp('add', 'customers', c); }
-  else if ((phone && !c.phone) || (addr && !c.address)) doOp('update', 'customers', { id: c.id, phone: c.phone || phone, address: c.address || addr });
+  if (!c) { c = { id: uid(), name, phone, address: addr, area, note: '', created: today() }; doOp('add', 'customers', c); }
+  else if ((phone && !c.phone) || (addr && !c.address) || (area && area !== c.area)) doOp('update', 'customers', { id: c.id, phone: c.phone || phone, address: c.address || addr, area: area || c.area || '' });
   const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), disc = num($('#o_disc').value), ship = num($('#o_ship').value);
   const old = OF.id && st.orders.find(o => o.id === OF.id);
-  const o = { id: OF.id || uid(), date: $('#o_date').value || today(), no: old ? old.no : nextNo(), custId: c.id, custName: name, phone, address: addr,
+  const o = { id: OF.id || uid(), date: $('#o_date').value || today(), no: old ? old.no : nextNo(), custId: c.id, custName: name, phone, address: addr, area,
     items: OF.items, subtotal: sub, discount: disc, ship, total: sub - disc + ship, paid: num($('#o_paid').value),
     status: segVal('#o_status') || 'جديد', channel: segVal('#o_chan'), courier: $('#o_courier').value.trim(), note: $('#o_note').value.trim() };
   doOp(old ? 'update' : 'add', 'orders', o);
@@ -765,7 +791,7 @@ function editOrder(id) {
   $('#o_name').value = o.custName || ''; $('#o_phone').value = o.phone || ''; $('#o_addr').value = o.address || ''; $('#o_date').value = o.date;
   $('#o_disc').value = num(o.discount) || ''; $('#o_ship').value = num(o.ship) || ''; $('#o_paid').value = num(o.paid) || '';
   $('#o_courier').value = o.courier || ''; $('#o_note').value = o.note || ''; $('#o_ms').value = '';
-  chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
+  areaChips('o', custArea(o)); chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
   $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm');
 }
 function setStatus(id, s) { doOp('update', 'orders', { id, status: s }); toast(ST_I[s] + ' ' + s); }
@@ -777,16 +803,19 @@ function orderText(o) {
 }
 function renderOrders() {
   if (!F.orders) fbar('orders', renderOrders, 'الكل');
+  if ($('#oForm').open) renderPick();
   const C = ['مفتوحة', ...STS, 'عليها فلوس', 'الكل'];
   $('#oStChips').innerHTML = C.map(s => { const n = st.orders.filter(o => oMatch(o, s)).length; return `<button class="${s === oSt ? 'on' : ''}" onclick="setOSt('${s}')">${ST_I[s] || (s === 'مفتوحة' ? '⏳' : s === 'الكل' ? '📋' : '💳')} ${s} ${n ? '(' + n + ')' : ''}</button>`; }).join('');
-  const os = st.orders.filter(o => oMatch(o, oSt) && inF('orders', o.date, [o.no, o.custName, o.phone, o.courier, o.note, ...(o.items || []).map(i => i.n + ' ' + i.c + ' ' + i.s)].join(' ')))
+  const AR = areas().filter(a => st.orders.some(o => custArea(o) === a));
+  $('#oArea').innerHTML = AR.length ? ['كل المناطق', ...AR].map(a => `<button class="${a === oArea ? 'on' : ''}" onclick="oArea=this.dataset.v;renderOrders()" data-v="${esc(a)}">📍 ${esc(a)}</button>`).join('') : '';
+  const os = st.orders.filter(o => (oArea === 'كل المناطق' || custArea(o) === oArea) && oMatch(o, oSt) && inF('orders', o.date, [o.no, o.custName, o.phone, o.courier, o.note, ...(o.items || []).map(i => i.n + ' ' + i.c + ' ' + i.s)].join(' ')))
     .sort((a, b) => b.date.localeCompare(a.date) || num(b.no) - num(a.no));
   $('#orderList').innerHTML = byDay(os, orderCard) || '<div class="empty">📭 مفيش طلبات هنا</div>';
 }
 const oMatch = (o, s) => s === 'الكل' ? true : s === 'مفتوحة' ? OPEN.includes(o.status) : s === 'عليها فلوس' ? live(o) && custDue(o) > 0 : o.status === s;
 function orderCard(o) {
   const i = STS.indexOf(o.status), nx = i > -1 && i < 3 ? STS[i + 1] : null, due = custDue(o);
-  return `<div class="oc"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${esc(o.phone || '')} ${o.address ? '· ' + esc(o.address) : ''}</small></b><span class="badge s-${o.status}">${ST_I[o.status] || ''} ${o.status}</span></div>
+  return `<div class="oc"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${custArea(o) ? '📍 ' + esc(custArea(o)) + ' · ' : ''}${esc(o.phone || '')} ${o.address ? '· ' + esc(o.address) : ''}</small></b><span class="badge s-${o.status}">${ST_I[o.status] || ''} ${o.status}</span></div>
     <div class="its">${(o.items || []).map(it => `<b>${esc(it.n)}</b> ${vlbl(it.c, it.s)} × ${it.q}`).join(' · ')}${o.channel ? ' · 📣 ' + esc(o.channel) : ''}${o.courier ? ' · 🛵 ' + esc(o.courier) : ''}${o.note ? '<br>📝 ' + esc(o.note) : ''}</div>
     <div class="mn"><div><span>المطلوب</span><strong>${fmt(o.total)}</strong></div><div><span>المدفوع</span><strong class="pos">${fmt(o.paid)}</strong></div><div><span>الباقي</span><strong class="${due && live(o) ? 'neg' : ''}">${live(o) ? fmt(due) : '—'}</strong></div></div>
     <div class="acts">${nx ? `<button class="ib go" onclick="setStatus('${o.id}','${nx}')">${ST_I[nx]} ${nx}</button>` : ''}
@@ -893,18 +922,18 @@ function saveAdjust() {
 }
 
 /* ===== 👩 الزبونات ===== */
-let CF = { id: null }, cFilter = 'الكل';
+let CF = { id: null }, cFilter = 'الكل', cAreaF = 'كل المناطق';
 function setCF(f) { cFilter = f; renderCustomers(); }
-function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_addr', '#c_note'].forEach(i => $(i).value = ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
+function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_addr', '#c_note'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
 function saveCustomer() {
   const name = $('#c_name').value.trim(); if (!name) return toast('⚠️ اكتبي الاسم');
-  const c = { id: CF.id || uid(), name, phone: $('#c_phone').value.trim(), address: $('#c_addr').value.trim(), note: $('#c_note').value.trim() };
+  const c = { id: CF.id || uid(), name, phone: $('#c_phone').value.trim(), address: $('#c_addr').value.trim(), area: areaVal('c'), note: $('#c_note').value.trim() };
   if (!CF.id) c.created = today();
   doOp(CF.id ? 'update' : 'add', 'customers', c);
   if (CF.id) st.orders.filter(o => o.custId === c.id && o.custName !== name).forEach(o => doOp('update', 'orders', { id: o.id, custName: name }));
   toast('✅ اتحفظ'); resetCustomer(); $('#cForm').open = false;
 }
-function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; $('#c_phone').value = c.phone || ''; $('#c_addr').value = c.address || ''; $('#c_note').value = c.note || ''; $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
+function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; $('#c_phone').value = c.phone || ''; $('#c_addr').value = c.address || ''; $('#c_note').value = c.note || ''; areaChips('c', c.area || ''); $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
 function delCustomer(id) { if (st.orders.some(o => o.custId === id)) return toast('⚠️ الزبونة دي ليها طلبات — مينفعش تتمسح'); doOp('delete', 'customers', id); toast('🗑️ اتمسحت'); }
 function remindDue(id) {
   const c = st.customers.find(x => x.id === id), os = st.orders.filter(o => o.custId === id && live(o) && custDue(o) > 0);
@@ -914,13 +943,15 @@ function renderCustomers() {
   const cs = st.customers, tot = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
   $('#custKpis').innerHTML = `<div class="kpi"><span>👩 عدد الزبونات</span><strong>${cs.length}</strong></div><div class="kpi ${tot ? 'neg' : ''}"><span>💳 فلوس عندهم</span><strong>${money(tot)}</strong></div>`;
   $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f}</button>`).join('');
+  const AR = areas(), noA = cs.filter(c => !c.area).length;
+  $('#cArea').innerHTML = ['كل المناطق', ...AR, ...(noA ? ['من غير منطقة'] : [])].map(a => { const n = a === 'كل المناطق' ? cs.length : a === 'من غير منطقة' ? noA : cs.filter(c => c.area === a).length; return `<button class="${a === cAreaF ? 'on' : ''}" data-v="${esc(a)}" onclick="cAreaF=this.dataset.v;renderCustomers()">📍 ${esc(a)} (${n})</button>`; }).join('');
   const q = $('#c_q').value.trim(), K = id => D.cust[id] || { n: 0, spent: 0, due: 0, last: '' };
-  let L = cs.filter(c => !q || (c.name + ' ' + c.phone + ' ' + c.address).includes(q));
+  let L = cs.filter(c => (cAreaF === 'كل المناطق' || (cAreaF === 'من غير منطقة' ? !c.area : c.area === cAreaF)) && (!q || (c.name + ' ' + c.phone + ' ' + c.address + ' ' + (c.area || '')).includes(q)));
   if (cFilter === 'عليها فلوس') L = L.filter(c => K(c.id).due > 0).sort((a, b) => K(b.id).due - K(a.id).due);
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || ''));
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
     <div class="mn"><div><span>الطلبات</span><strong>${k.n}</strong></div><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>آخر طلب</span><strong style="font-size:12px">${k.last ? dayLbl(k.last) : '—'}</strong></div></div>
     <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📜 طلباتها</summary><div class="in">${st.orders.filter(o => o.custId === c.id).sort((a, b) => b.date.localeCompare(a.date)).map(o => `<div class="item"><div class="t"><b>#${o.no} · ${dayLbl(o.date)}</b><small>${(o.items || []).map(i => esc(i.n) + ' ' + vlbl(i.c, i.s)).join('، ')}</small></div><span class="badge s-${o.status}">${o.status}</span><span class="v">${fmt(o.total)}</span></div>`).join('') || '<div class="empty">مفيش طلبات</div>'}</div></details>
@@ -1035,6 +1066,8 @@ function renderReports() {
   os.forEach(o => { ch[o.channel || 'غير محدد'] = (ch[o.channel || 'غير محدد'] || 0) + 1; (o.items || []).forEach(i => { const b = best[i.m] || (best[i.m] = [i.n, 0, 0]); b[1] += num(i.q); b[2] += num(i.q) * (num(i.p) - num(i.b)); const k = vlbl(i.c, i.s) || '—'; vr[k] = (vr[k] || 0) + num(i.q); }); });
   $('#repBest').innerHTML = bars(Object.values(best).sort((a, b) => b[1] - a[1]).slice(0, 10).map(b => [b[0], b[1], 'مكسب ' + fmt(b[2])]), ' قطعة');
   $('#repVar').innerHTML = '<div class="bars">' + bars(Object.entries(vr).sort((a, b) => b[1] - a[1]).slice(0, 15), ' قطعة') + '</div>';
+  const ar = {}; os.forEach(o => { const a = custArea(o) || 'من غير منطقة', x = ar[a] || (ar[a] = [a, 0, 0]); x[1] += num(o.subtotal) - num(o.discount); x[2]++; });
+  $('#repArea').innerHTML = bars(Object.values(ar).sort((a, b) => b[1] - a[1]).map(x => [x[0], x[1], x[2] + ' طلب']));
   $('#repChan').innerHTML = bars(Object.entries(ch).sort((a, b) => b[1] - a[1]), ' طلب');
   const ec = {}; ex.forEach(e => ec[e.cat] = (ec[e.cat] || 0) + num(e.amount));
   $('#repExp').innerHTML = bars(Object.entries(ec).sort((a, b) => b[1] - a[1]));
@@ -1064,12 +1097,12 @@ function renderLog() {
 /* ===== ⚙️ الإعدادات ===== */
 function fillSettings() {
   $('#s_url').value = cfg.url; $('#s_token').value = cfg.token; $('#s_shop').value = cfg.shop; $('#s_cur').value = cfg.cur; $('#s_cc').value = cfg.cc;
-  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#verLbl').textContent = APP_V;
+  $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#verLbl').textContent = APP_V;
   $('#setLink').open = !cfg.url; renderThemes(); [...$('#s_edge').children].forEach(b => b.classList.toggle('on', +b.dataset.v === num(cfg.edge)));
 }
 function readSettings() {
   cfg = Object.assign(cfg, { url: $('#s_url').value.trim(), token: $('#s_token').value.trim(), shop: $('#s_shop').value.trim() || DEF_CFG.shop, cur: $('#s_cur').value.trim() || 'ج.م',
-    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans });
+    cc: $('#s_cc').value.replace(/\D/g, '') || '20', sizes: $('#s_sizes').value.trim(), cats: $('#s_cats').value.trim() || DEF_CFG.cats, chans: $('#s_chans').value.trim() || DEF_CFG.chans, areas: $('#s_areas').value.trim() });
   LS.set('ba_cfg', cfg);
 }
 async function saveSettings() { const had = cfg.url; readSettings(); toast('✅ الإعدادات اتحفظت'); renderHeader(); resetExpense(); if (cfg.url && cfg.url !== had) await reloadAll(); go('home'); }
@@ -1140,7 +1173,8 @@ const IC = {
 $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" viewBox="0 0 24 24"><path d="${IC[e.dataset.ic]}"/></svg>`));
 
 /* ===== البداية ===== */
-resetOrder(); resetModel(); resetExpense(); resetPurchase(); $('#y_date').value = today();
+$('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
+resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); $('#y_date').value = today();
 if (isApk) { $('#contactBtn').style.display = ''; $('#contactBtn2').style.display = ''; }
 renderAll();
 if (cfg.url) reloadAll(true); else updSync();
