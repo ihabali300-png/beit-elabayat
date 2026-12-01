@@ -579,7 +579,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 20;
+const APP_V = 21;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -719,7 +719,13 @@ const imgTag = (m, cls = '') => m && m.photo ? `<img loading="lazy" src="${esc(m
 
 /* ===== التنقّل ===== */
 let cur = 'home';
-function go(t) {
+/* ◁ زرار الرجوع بتاع الموبايل: من أي قسم يرجع للرئيسية، ومن الرئيسية يقفل التطبيق */
+function go(t, pop) {
+  if (!pop) {
+    const inSub = history.state && history.state.t;
+    if (t === 'home') { if (inSub) { history.back(); return; } }
+    else if (inSub) history.replaceState({ t }, ''); else history.pushState({ t }, '');
+  }
   cur = t; $$('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + t));
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   scrollTo(0, 0); renderTab(t);
@@ -1496,6 +1502,11 @@ const IC = {
 $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" viewBox="0 0 24 24"><path d="${IC[e.dataset.ic]}"/></svg>`));
 
 /* ===== البداية ===== */
+if (history.state && history.state.t) history.replaceState(null, '');
+addEventListener('popstate', e => {
+  if ($('#wheel').classList.contains('on')) { closeWheel(); history.pushState(e.state || { t: cur }, ''); return; }   // ◁ يقفل العجلة الأول
+  go((e.state && e.state.t) || 'home', true);
+});
 $('#m_sell').addEventListener('input', instHint);
 $('#o_status').addEventListener('click', () => setTimeout(cartTotals));
 $('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
