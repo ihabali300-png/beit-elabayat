@@ -1,7 +1,7 @@
 name: Build Android APK
 on:
   push:
-    paths: ['android/**', '.github/workflows/apk.yml']
+    paths: ['android/**', '.github/workflows/apk.yml', 'index.html', 'version.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,6 +17,10 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: Bundle web app inside the APK
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html version.json manifest.json icon-192.png icon-512.png android/app/src/main/assets/www/
       - name: Build
         run: gradle -p android assembleRelease --no-daemon
       - name: Rename

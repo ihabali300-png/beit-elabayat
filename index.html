@@ -462,7 +462,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 9;
+const APP_V = 10;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -493,6 +493,7 @@ const live = o => !DEAD.includes(o.status);
 const opts = (m, k) => { const a = list(m && m[k]); return a.length ? a : ['-']; };
 const vkey = (m, c, s) => m + '|' + (c || '-') + '|' + (s || '-');
 const isApk = /BeitApk/.test(navigator.userAgent) && window.BeitApp;
+const isLocalApk = isApk && location.host === 'appassets.androidplatform.net';  // التطبيق المستقل (الملفات جوه الـ APK)
 
 /* ===== الحالة ===== */
 const TABLES = ['models', 'customers', 'suppliers', 'orders', 'purchases', 'payments', 'expenses', 'adjust', 'settings'];
@@ -1206,10 +1207,16 @@ if (cfg.url) reloadAll(true); else updSync();
     if (busyNow()) { setTimeout(autoCheck, 15000); return; }         // مستني لحد ما تخلّصي كتابة
     sessionStorage.setItem('ba_upd', tries + 1); doUpdate(true);
   }).catch(() => {});
-  autoCheck();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoCheck(); });
-  setInterval(() => { if (document.visibilityState === 'visible') autoCheck(); }, 10 * 60000);
+  if (isLocalApk) {   // التطبيق المستقل: الـ APK بينزّل التحديث، والصفحة بتعيد تحميل نفسها لما تبقى فاضية
+    const reloadWhenIdle = () => busyNow() ? setTimeout(reloadWhenIdle, 15000) : location.reload();
+    window.onNativeUpdate = reloadWhenIdle;
+  } else autoCheck();
+  if (!isLocalApk) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoCheck(); });
+    setInterval(() => { if (document.visibilityState === 'visible') autoCheck(); }, 10 * 60000);
+  } else setInterval(() => { if (document.visibilityState === 'visible') BeitApp.checkUpdate(); }, 10 * 60000);
   btn.addEventListener('click', async () => {
+    if (isLocalApk) { btn.classList.add('spin'); BeitApp.checkUpdate(); await reloadAll(true); btn.classList.remove('spin'); toast('✅ البيانات اتحدثت — ولو فيه تحديث هينزل لوحده'); return; }
     if (info && +info.v > APP_V && !card.classList.contains('on')) return show(info, false);
     btn.classList.add('spin');
     try { const j = await fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()); info = j; if (+j.v > APP_V) { btn.classList.remove('spin'); btn.classList.add('has'); return show(j, false); } } catch (e) {}
@@ -1218,7 +1225,7 @@ if (cfg.url) reloadAll(true); else updSync();
   $('#updNow').addEventListener('click', () => doUpdate());
   $('#updLater').addEventListener('click', () => card.classList.remove('on'));
 })();
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !isLocalApk) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
