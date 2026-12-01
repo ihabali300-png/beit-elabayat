@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     int c = android.graphics.Color.parseColor(hex);
+                    getSharedPreferences("ui", MODE_PRIVATE).edit().putString("bg", hex).putBoolean("light", light).apply();
+                    web.setBackgroundColor(c);
                     getWindow().setStatusBarColor(c);
                     getWindow().setNavigationBarColor(c);
                     android.view.View d = getWindow().getDecorView();
@@ -85,7 +87,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
         web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(0xFF050F08);
+        applySavedBars();
         s.setUserAgentString(s.getUserAgentString() + " BeitApk");
         web.addJavascriptInterface(new Bridge(), "BeitApp");
         web.setWebChromeClient(new WebChromeClient() {
@@ -174,6 +176,20 @@ public class MainActivity extends Activity {
         File[] fs = d.listFiles();
         if (fs != null) for (File f : fs) { if (f.isDirectory()) deleteDir(f); else f.delete(); }
         d.delete();
+    }
+
+    /** لون الثيم المحفوظ يتطبق أول ما التطبيق يفتح، قبل الصفحة */
+    private void applySavedBars() {
+        try {
+            android.content.SharedPreferences p = getSharedPreferences("ui", MODE_PRIVATE);
+            int c = android.graphics.Color.parseColor(p.getString("bg", "#050f08"));
+            boolean light = p.getBoolean("light", false);
+            web.setBackgroundColor(c);
+            getWindow().getDecorView().setBackgroundColor(c);
+            getWindow().setStatusBarColor(c);
+            getWindow().setNavigationBarColor(c);
+            if (light) getWindow().getDecorView().setSystemUiVisibility(0x2000 | 0x10);
+        } catch (Exception e) { }
     }
 
     private void openChooser(WebChromeClient.FileChooserParams p) {

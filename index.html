@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>/* 🎨 الثيم المحفوظ يتطبق قبل ما الصفحة تظهر (من غير ما يومض الأخضر) */
+try { var tv = JSON.parse(localStorage.getItem('ba_tv') || 'null'); if (tv) { for (var k in tv) document.documentElement.style.setProperty('--' + k, tv[k]); document.documentElement.style.background = tv.bg; } } catch (e) {}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050f08">
 <meta name="mobile-web-app-capable" content="yes">
@@ -493,7 +495,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 12;
+const APP_V = 13;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1305,7 +1307,7 @@ function applyTheme(name) {
   const V = { bg, card, card2, in: inp, bd, txt, mut, acc, acc2, onacc: on, hdr: bg + 'f2', nav: light ? card : mixHex(bg, card, .5),
     sel: mixHex(card, acc, light ? .1 : .14), selb: mixHex(card, acc, light ? .35 : .4), sel2: mixHex(card, acc, light ? .18 : .25), scheme: light ? 'light' : 'dark',
     red: light ? '#dc2626' : '#f87171', grn: light ? '#15803d' : '#4ade80', amb: light ? '#b45309' : '#fbbf24' };
-  Object.entries(V).forEach(([k, v]) => r.setProperty('--' + k, v));
+  Object.entries(V).forEach(([k, v]) => r.setProperty('--' + k, v)); r.background = bg; LS.set('ba_tv', V);
   document.querySelector('meta[name=theme-color]').content = bg;
   try { window.BeitApp && BeitApp.setBars && BeitApp.setBars(bg, !!light); } catch (e) {}
   return t[0];
