@@ -173,6 +173,8 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 #updCard .ub{display:flex;gap:8px}
 #updCard .ub button{flex:1;border:0;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;font-size:14px;background:var(--acc);color:var(--onacc)}
 #updCard .ub button+button{background:var(--card2);color:var(--txt)}
+/* 🧩 بديل للموبايلات اللي متصفحها الداخلي قديم */
+@supports not (aspect-ratio:1){.mc .ph{height:0;padding-bottom:133%}.pickm .mc .ph{padding-bottom:100%}.mc .ph img{position:absolute;top:0;left:0}.mc .ph>span{position:absolute;top:40%}}
 /* 📱 شاشات صغيرة ومنحنية (زي Mate 20 Pro) */
 @media (max-width:380px){
   html,body{font-size:14px}
@@ -192,7 +194,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 .themes button i{display:flex;gap:3px}
 .themes button i b{width:14px;height:14px;border-radius:50%;border:1px solid #8885}
 /* 🎡 العجلة */
-#wheel{position:fixed;inset:0;z-index:80;background:#000a;display:none;align-items:flex-end;justify-content:center}
+#wheel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:80;background:#000a;display:none;align-items:flex-end;justify-content:center}
 #wheel.on{display:flex}
 #wheel .wb{background:var(--card);border:1px solid var(--bd);border-bottom:0;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));animation:up .22s}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
@@ -423,6 +425,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
     <details class="cur"><summary>📱 الشاشة واللمس</summary><div class="in">
       <label>✋ تجاهل اللمسات الغلط على جناب الشاشة المنحنية</label>
       <div class="chipsel" id="s_edge"><button data-v="0" onclick="segPick(this);setEdge(0)">مقفول</button><button data-v="10" onclick="segPick(this);setEdge(10)">خفيف</button><button data-v="16" onclick="segPick(this);setEdge(16)">متوسط</button><button data-v="24" onclick="segPick(this);setEdge(24)">قوي</button></div>
+      <div class="hint" id="scrInfo" style="margin-bottom:8px"></div>
       <div class="hint">أي لمسة بتبدأ من آخر حافة الشاشة (يمين أو شمال) مش هتدوس على زرار، لكن السكرول هيفضل شغال عادي.</div>
     </div></details>
     <details class="cur" id="setLink"><summary>🔗 الربط بالشيت</summary><div class="in">
@@ -460,7 +463,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 7;
+const APP_V = 8;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1098,7 +1101,7 @@ function renderLog() {
 function fillSettings() {
   $('#s_url').value = cfg.url; $('#s_token').value = cfg.token; $('#s_shop').value = cfg.shop; $('#s_cur').value = cfg.cur; $('#s_cc').value = cfg.cc;
   $('#s_sizes').value = cfg.sizes; $('#s_cats').value = cfg.cats; $('#s_chans').value = cfg.chans; $('#s_areas').value = cfg.areas; $('#verLbl').textContent = APP_V;
-  $('#setLink').open = !cfg.url; renderThemes(); [...$('#s_edge').children].forEach(b => b.classList.toggle('on', +b.dataset.v === num(cfg.edge)));
+  $('#setLink').open = !cfg.url; const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1]; $('#scrInfo').innerHTML = `📐 مقاس الشاشة في التطبيق: <b>${innerWidth}×${innerHeight}</b> · دقة ×${(devicePixelRatio || 1).toFixed(1)} · متصفح ${wv || '؟'}${wv && +wv < 90 ? ' <b style="color:var(--amb)">— حدّث «Android System WebView» من المتجر</b>' : ''}`; renderThemes(); [...$('#s_edge').children].forEach(b => b.classList.toggle('on', +b.dataset.v === num(cfg.edge)));
 }
 function readSettings() {
   cfg = Object.assign(cfg, { url: $('#s_url').value.trim(), token: $('#s_token').value.trim(), shop: $('#s_shop').value.trim() || DEF_CFG.shop, cur: $('#s_cur').value.trim() || 'ج.م',

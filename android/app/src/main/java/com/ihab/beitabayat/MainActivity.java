@@ -64,6 +64,12 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setTextZoom(100);                 // حجم خط الموبايل الكبير ميبوّظش التصميم
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        web.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+        web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+        web.setBackgroundColor(0xFF050F08);
         s.setUserAgentString(s.getUserAgentString() + " BeitApk");
         web.addJavascriptInterface(new Bridge(), "BeitApp");
         web.setWebChromeClient(new WebChromeClient() {
