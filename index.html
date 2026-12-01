@@ -201,6 +201,10 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   input,select,textarea{font-size:15px;padding:9px 10px}
   .acts .ib{padding:7px 8px}
 }
+.books{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 12px}
+.bk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);border-radius:14px;padding:10px;font-family:inherit;text-align:start}
+.bk b{font-size:26px}.bk span{font-weight:800;font-size:14px;line-height:1.3}.bk small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+.bk.old{border-color:#a16207aa}.bk.new{border-color:var(--selb)}
 .homebar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:-4px 0 12px}
 .homebar button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--bd);background:var(--card);color:var(--txt);border-radius:12px;padding:9px;font-family:inherit;font-weight:700;font-size:13px}
 .homebar svg{width:17px;height:17px;color:var(--acc)}
@@ -273,7 +277,10 @@ main{padding-top:10px}
       <button onclick="go('log')"><span class="ic" data-ic="history"></span>السجل</button>
     </div>
     <button class="newo" onclick="newOrder()"><span data-ic="plus"></span>طلب جديد</button>
-    <div class="homebar"><button onclick="go('old')"><span data-ic="book"></span>الدفتر القديم</button><button onclick="go('settings')"><span data-ic="gear"></span>الإعدادات</button><button onclick="go('settings');openForm('#setTheme')"><span data-ic="palette"></span>الثيمات</button></div>
+    <div class="books">
+      <button class="bk old" onclick="go('old')"><b>📜</b><span>الدفتر القديم<small id="bkOld">قبل ما تبدئي</small></span></button>
+      <button class="bk new" onclick="newBook()"><b>📒</b><span>الدفتر الجديد<small id="bkNew">من النهارده</small></span></button>
+    </div>
     <div class="kpis" id="homeKpis"></div>
     <div id="alerts"></div>
   </section>
@@ -572,7 +579,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 19;
+const APP_V = 20;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -804,7 +811,13 @@ function addArea(k) {
 const areaVal = k => { const b = $('#' + k + '_area button.on'); return b ? b.dataset.v : ''; };
 
 /* ===== 🏠 الرئيسية ===== */
+function newBook() {
+  go('log'); const b = [...$$('#fb-log .chips button')].find(x => x.textContent.includes('فترة'));
+  if (b) { setRange('log', '📅 فترة', b); const d = $('#fd-log input'); d.value = cfg.startDate || today(); F.log.from = d.value; renderLog(); }
+}
 function renderHome() {
+  if (!cfg.startDate) { cfg.startDate = today(); LS.set('ba_cfg', cfg); }
+  $('#bkOld').textContent = 'أرصدة قبل ' + dayLbl(cfg.startDate); $('#bkNew').textContent = 'كل حاجة من ' + dayLbl(cfg.startDate);
   const t = today(), m = curMonth();
   const mo = st.orders.filter(o => live(o) && String(o.date).slice(0, 7) === m);
   const sales = mo.reduce((a, o) => a + num(o.subtotal) - num(o.discount), 0);
