@@ -147,6 +147,17 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--bd)}
 th{background:var(--card2);font-weight:800;color:var(--acc2)}
 td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
+details.step{border:1px solid var(--bd);border-radius:14px;margin-bottom:8px;background:var(--in);overflow:hidden}
+details.step>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 12px;font-weight:800;font-size:14.5px;cursor:pointer}
+details.step>summary::-webkit-details-marker{display:none}
+details.step>summary i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--card2);color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12.5px;flex:none;border:1px solid var(--bd)}
+details.step.done>summary i{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+details.step[open]{border-color:var(--selb)}
+details.step[open]>summary i{background:var(--sel);color:var(--acc);border-color:var(--acc)}
+details.step .sv{margin-inline-start:auto;font-size:12px;color:var(--acc2);font-weight:700;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-origin:top}
+.btn.nxt{margin-top:10px;padding:10px}
+.chipsel.big button{flex:1;padding:12px;font-size:16px;border-radius:14px}
 .cart{background:var(--sel);border:1px solid var(--selb);border-radius:12px;padding:6px 10px;margin:8px 0}
 .cart .item{border-color:var(--selb)}
 .total{display:flex;justify-content:space-between;font-weight:800;color:var(--acc);font-size:16px;padding:6px 0}
@@ -244,37 +255,49 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
   <!-- 🛒 الطلبات -->
   <section class="tab" id="t-orders">
     <details class="cur form" id="oForm"><summary id="oFormT">➕ طلب جديد</summary><div class="in">
-      <div class="grid">
-        <div class="full"><label>👩 الزبونة</label>
-          <div style="display:flex;gap:6px"><input id="o_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="custFill()"><button class="ib" id="contactBtn" style="display:none" onclick="pickContact()">📇</button></div>
-          <datalist id="custList"></datalist></div>
-        <div><label>📱 الموبايل</label><input id="o_phone" inputmode="tel" dir="ltr"></div>
-        <div><label>📅 التاريخ</label><input id="o_date" type="date"></div>
-        <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="o_area"></div>
-          <div class="addarea" id="o_areaAdd"><input id="o_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('o')">✓ ضيفي</button></div></div>
-        <div class="full"><label>🏠 العنوان بالتفصيل</label><input id="o_addr"></div>
-      </div>
-      <label style="margin-top:8px">💳 نوع البيع</label><div class="chipsel" id="o_ptype"><button data-v="كاش" class="on" onclick="segPick(this);setPayType()">💵 كاش</button><button data-v="تقسيط" onclick="segPick(this);setPayType()">📆 تقسيط</button></div>
-      <div class="card" style="margin:12px 0 0;padding:10px">
-        <label>🧕 اختاري الموديل</label>
+      <details class="step" id="os1" open><summary><i>1</i>👩 الزبونة<span class="sv" id="os1v"></span></summary><div class="sb">
+        <div class="grid">
+          <div class="full"><label>👩 الاسم</label>
+            <div style="display:flex;gap:6px"><input id="o_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="custFill()"><button class="ib" id="contactBtn" style="display:none" onclick="pickContact()">📇</button></div>
+            <datalist id="custList"></datalist></div>
+          <div><label>📱 الموبايل</label><input id="o_phone" inputmode="tel" dir="ltr"></div>
+          <div><label>📅 التاريخ</label><input id="o_date" type="date"></div>
+          <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="o_area"></div>
+            <div class="addarea" id="o_areaAdd"><input id="o_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('o')">✓ ضيفي</button></div></div>
+          <div class="full"><label>🏠 العنوان بالتفصيل</label><input id="o_addr"></div>
+        </div>
+        <button class="btn sec nxt" onclick="stepNext(1)">التالي ←</button>
+      </div></details>
+      <details class="step" id="os2"><summary><i>2</i>💳 نوع البيع<span class="sv" id="os2v"></span></summary><div class="sb">
+        <div class="chipsel big" id="o_ptype"><button data-v="تقسيط" class="on" onclick="segPick(this);setPayType()">📆 تقسيط</button><button data-v="كاش" onclick="segPick(this);setPayType()">💵 كاش</button></div>
+        <div class="hint" id="o_ptHint"></div>
+        <button class="btn sec nxt" onclick="stepNext(2)">التالي ←</button>
+      </div></details>
+      <details class="step" id="os3"><summary><i>3</i>🧕 الموديلات<span class="sv" id="os3v"></span></summary><div class="sb">
         <input id="o_ms" placeholder="🔍 دوّري على موديل…" oninput="renderPick()" style="margin-bottom:6px;padding:8px 10px;font-size:14px">
         <div class="pickm" id="pickM"></div>
         <div id="pickV"></div>
-      </div>
-      <div id="cartBox"></div>
-      <div class="g3" style="margin-top:6px">
-        <div><label>🏷️ الخصم</label><input id="o_disc" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
-        <div><label>🚚 الشحن</label><input id="o_ship" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
-        <div><label id="o_paidL">💵 المدفوع</label><input id="o_paid" type="number" inputmode="decimal" placeholder="كله" oninput="cartTotals()"></div>
-      </div>
-      <div class="total" id="o_tot"></div>
-      <label>💳 اتدفع بـ</label><div class="chipsel" id="o_pm"></div>
-      <label>📌 الحالة</label><div class="chipsel" id="o_status"></div>
-      <label>📣 جاي منين</label><div class="chipsel" id="o_chan"></div>
-      <div class="grid">
-        <div><label>🛵 المندوب / الشركة</label><input id="o_courier"></div>
-        <div><label>📝 ملاحظات</label><input id="o_note"></div>
-      </div>
+        <div id="cartBox"></div>
+        <button class="btn sec nxt" onclick="stepNext(3)">التالي ←</button>
+      </div></details>
+      <details class="step" id="os4"><summary><i>4</i>💵 الحساب<span class="sv" id="os4v"></span></summary><div class="sb">
+        <div class="g3">
+          <div><label id="o_paidL">💵 المقدم</label><input id="o_paid" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
+          <div><label>🏷️ الخصم</label><input id="o_disc" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
+          <div><label>🚚 الشحن</label><input id="o_ship" type="number" inputmode="decimal" placeholder="0" oninput="cartTotals()"></div>
+        </div>
+        <label>💳 اتدفع بـ</label><div class="chipsel" id="o_pm"></div>
+        <div class="total" id="o_tot"></div>
+        <button class="btn sec nxt" onclick="stepNext(4)">التالي ←</button>
+      </div></details>
+      <details class="step" id="os5"><summary><i>5</i>📌 الحالة والتفاصيل<span class="sv" id="os5v"></span></summary><div class="sb">
+        <label>📌 الحالة</label><div class="chipsel" id="o_status"></div>
+        <label>📣 جاي منين</label><div class="chipsel" id="o_chan"></div>
+        <div class="grid">
+          <div><label>🛵 المندوب / الشركة</label><input id="o_courier"></div>
+          <div><label>📝 ملاحظات</label><input id="o_note"></div>
+        </div>
+      </div></details>
       <div class="btnrow"><button class="btn" onclick="saveOrder()">💾 حفظ الطلب</button><button class="btn sec" onclick="resetOrder()">مسح</button></div>
     </div></details>
     <div class="chips" id="oStChips"></div>
@@ -495,7 +518,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 13;
+const APP_V = 14;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -768,12 +791,28 @@ const vlbl = (c, s) => [c, s].filter(x => x && x !== '-').join(' / ');
 let OF = { id: null, items: [], sel: null };
 let oSt = 'مفتوحة', oArea = 'كل المناطق';
 function setOSt(s) { oSt = s; renderOrders(); }
+/* 🪜 خطوات الطلب: كل خطوة ستارة، والتالي يقفلها ويفتح اللي بعدها */
+function stepNext(n) {
+  if (n === 1 && !$('#o_name').value.trim()) return toast('⚠️ اكتبي اسم الزبونة');
+  if (n === 3 && OF.sel && !OF.items.length) cartAdd();
+  if (n === 3 && !OF.items.length) return toast('⚠️ ضيفي موديل واحد على الأقل');
+  openStep(n + 1);
+}
+function openStep(k) { for (let i = 1; i <= 5; i++) $('#os' + i).open = i === k; stepSum(); const d = $('#os' + k); if (d) setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+function stepSum() {
+  const n = $('#o_name').value.trim(), a = areaVal('o'), cnt = OF.items.reduce((x, i) => x + i.q, 0);
+  const sub = OF.items.reduce((x, it) => x + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value);
+  const v = [n ? n + (a ? ' · ' + a : '') : '', (isInst() ? '📆 تقسيط' : '💵 كاش'), cnt ? cnt + ' قطعة · ' + fmt(sub) : '', OF.items.length ? (isInst() ? 'مقدم ' + fmt(paidVal(tot)) : 'مدفوع ' + fmt(paidVal(tot))) : '', segVal('#o_status') || ''];
+  v.forEach((t, i) => { $('#os' + (i + 1) + 'v').textContent = t; $('#os' + (i + 1)).classList.toggle('done', !!t && (i !== 2 || cnt > 0)); });
+  $('#o_ptHint').innerHTML = isInst() ? (num(cfg.instPct) ? `📆 السعر بيزيد <b>${cfg.instPct}%</b> عن الكاش` : '📆 حطي نسبة زيادة التقسيط من ⚙️ الإعدادات') : '💵 بسعر الكاش';
+}
+$$('details.step').forEach(d => d.addEventListener('toggle', () => { if (d.open) { $$('details.step').forEach(x => { if (x !== d) x.open = false; }); stepSum(); } }));
 function newOrder() { go('orders'); resetOrder(); openForm('#oForm'); }
 function resetOrder() {
   OF = { id: null, items: [], sel: null };
   ['#o_name', '#o_phone', '#o_addr', '#o_disc', '#o_ship', '#o_paid', '#o_courier', '#o_note', '#o_ms'].forEach(i => $(i).value = '');
   $('#o_date').value = today(); $('#oFormT').textContent = '➕ طلب جديد';
-  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType();
+  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType(); openStep(1);
   renderPick(); renderCart();
 }
 function custFill() {
@@ -824,11 +863,12 @@ function setPayType() {
   OF.items.forEach(it => { const cp = it.cp != null ? num(it.cp) : num(it.p); it.cp = cp; it.p = inst ? instPrice(cp) : cp; });
   if (OF.sel) { OF.sel.p = inst ? instPrice(OF.sel.cp) : OF.sel.cp; }
   $('#o_paidL').textContent = inst ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').placeholder = inst ? '0' : 'كله';
-  renderCart(); renderVar();
+  renderCart(); renderVar(); stepSum();
 }
 const paidVal = tot => $('#o_paid').value === '' && !isInst() && segVal('#o_status') !== APPR ? tot : num($('#o_paid').value);
 function cartTotals() {
   const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value), rem = tot - paidVal(tot);
+  if ($('#os1v')) setTimeout(stepSum);
   if (segVal('#o_status') === APPR) { $('#o_tot').innerHTML = `<span>🔄 قيمة القطع: ${money(tot)}</span><span class="hint">بتتحاسب على اللي تختاره بس</span>`; return; }
   $('#o_tot').innerHTML = `<span>المطلوب: ${money(tot)}</span><span class="${rem > 0 ? 'neg' : 'pos'}">${rem > 0 ? 'الباقي ' + money(rem) : '✅ خالص'}</span>`;
 }
@@ -857,7 +897,7 @@ function editOrder(id) {
   $('#o_disc').value = num(o.discount) || ''; $('#o_ship').value = num(o.ship) || ''; $('#o_paid').value = num(o.paid) || '';
   $('#o_courier').value = o.courier || ''; $('#o_note').value = o.note || ''; $('#o_ms').value = '';
   areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
-  $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm');
+  $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm'); openStep(3);
 }
 function setStatus(id, s) { doOp('update', 'orders', { id, status: s }); toast(ST_I[s] + ' ' + s); }
 function collect(id) { const o = st.orders.find(x => x.id === id); openPay(o.custId, custDue(o)); }
@@ -908,7 +948,7 @@ function apprCard(o) {
 function settle(id) {
   const o = st.orders.find(x => x.id === id); if (!o) return;
   const units = []; (o.items || []).forEach((it, i) => { for (let k = 0; k < num(it.q); k++) units.push({ i, on: false }); });
-  SET = { id, units, type: 'كاش' }; renderSettle();
+  SET = { id, units, type: 'تقسيط' }; renderSettle();
 }
 function renderSettle() {
   if (!SET) return; const o = st.orders.find(x => x.id === SET.id), box = $('#stl-' + SET.id); if (!o || !box) return;
@@ -917,7 +957,7 @@ function renderSettle() {
   const keep = { paid: $('#stl_paid') ? $('#stl_paid').value : '', pm: $('#stl_pm .on') ? $('#stl_pm .on').dataset.v : 'كاش' };
   box.innerHTML = `<div class="stl"><label>👆 دوسي على القطع اللي اشترتها، والباقي هيرجع المخزون</label>
     <div class="units">${SET.units.map((u, k) => { const it = o.items[u.i]; return `<button class="${u.on ? 'on' : ''}" onclick="SET.units[${k}].on=!SET.units[${k}].on;renderSettle()">${u.on ? '✅' : '↩️'} ${esc(it.n)} ${vlbl(it.c, it.s)}</button>`; }).join('')}</div>
-    <label>💳 نوع البيع</label><div class="chipsel">${['كاش', 'تقسيط'].map(t => `<button class="${t === SET.type ? 'on' : ''}" onclick="SET.type='${t}';renderSettle()">${t === 'كاش' ? '💵' : '📆'} ${t}</button>`).join('')}</div>
+    <label>💳 نوع البيع</label><div class="chipsel">${['تقسيط', 'كاش'].map(t => `<button class="${t === SET.type ? 'on' : ''}" onclick="SET.type='${t}';renderSettle()">${t === 'كاش' ? '💵' : '📆'} ${t}</button>`).join('')}</div>
     <div class="grid"><div><label>${inst ? '💵 المقدم' : '💵 المدفوع'}</label><input id="stl_paid" type="number" inputmode="decimal" placeholder="${inst ? '0' : 'كله'}" value="${esc(keep.paid)}"></div>
       <div class="total" style="align-items:flex-end"><span>المطلوب: ${money(tot)}</span></div></div>
     <label>💳 اتدفع بـ</label><div class="chipsel" id="stl_pm">${METHODS.map(m => `<button data-v="${m}" class="${m === keep.pm ? 'on' : ''}" onclick="segPick(this)">${M_I[m]} ${m}</button>`).join('')}</div>
@@ -999,7 +1039,7 @@ function renderModels() {
   $('#modelDet').innerHTML = m ? `<div class="md"><div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
       <small>📂 ${esc(m.cat || '—')}${m.collection ? ' · 📦 ' + esc(m.collection) : ''}${m.supId && st.suppliers.find(x => x.id === m.supId) ? ' · 🚚 ' + esc(st.suppliers.find(x => x.id === m.supId).name) : ''}<br>💵 كاش: <b class="pos">${money(m.sell)}</b>${num(cfg.instPct) ? ' · 📆 تقسيط: <b>' + money(instPrice(m.sell)) + '</b>' : ''}<br>🧾 الشراء: ${money(m.buy)}<br>📈 مكسب القطعة: <b>${money(num(m.sell) - num(m.buy))}</b><br>🛍️ اتباع منه: ${D.sold[m.id] || 0} قطعة${m.note ? '<br>📝 ' + esc(m.note) : ''}</small></div></div>
     ${stockTable(m)}
-    <div class="acts"><button class="ib go" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}')">🛒 اعملي طلب</button>
+    <div class="acts"><button class="ib go" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}');openStep(1)">🛒 اعملي طلب</button>
       <button class="ib" onclick="shareModel('${m.id}')">💬 ابعتيه لزبونة</button><button class="ib" onclick="editModel('${m.id}')">✏️ تعديل</button>
       <button class="ib" onclick="toggleModel('${m.id}')">${m.active === false || m.active === 'FALSE' ? '▶️ رجّعيه' : '⏸️ وقّفيه'}</button>
       <button class="ib del" onclick="arm(this,()=>delModel('${m.id}'))">🗑️</button><button class="ib" onclick="mOpen=null;renderModels()">✖</button></div></div>` : '';
