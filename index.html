@@ -147,7 +147,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--bd)}
 th{background:var(--card2);font-weight:800;color:var(--acc2)}
 td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
-details.step{border:1px solid var(--bd);border-radius:14px;margin-bottom:8px;background:var(--in);overflow:hidden}
+details.step{scroll-margin-top:64px;border:1px solid var(--bd);border-radius:14px;margin-bottom:8px;background:var(--in);overflow:hidden}
 details.step>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 12px;font-weight:800;font-size:14.5px;cursor:pointer}
 details.step>summary::-webkit-details-marker{display:none}
 details.step>summary i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--card2);color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12.5px;flex:none;border:1px solid var(--bd)}
@@ -252,7 +252,7 @@ main{padding-top:10px}
   <h1><span id="shopName">بيت العبايات</span><small id="todayLbl"></small></h1>
   <button id="sync" onclick="reloadAll()">✅</button>
   <button class="hbtn" id="updBtn" title="تحديث التطبيق" data-ic="refresh"></button>
-  <button class="hbtn bell" id="bellBtn" data-ic="bell" onclick="go('home');setTimeout(()=>$('#alerts').scrollIntoView({behavior:'smooth'}),80)"><i id="bellN"></i></button>
+  <button class="hbtn bell" id="bellBtn" data-ic="bell" onclick="go('home');setTimeout(()=>scrollToEl($('#alerts')),80)"><i id="bellN"></i></button>
   <button class="hbtn" onclick="go('settings')" data-ic="gear" title="الإعدادات"></button>
 </header>
 <main>
@@ -541,7 +541,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 15;
+const APP_V = 16;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -741,7 +741,9 @@ const setVc = (id, v) => $(id).querySelector('b').textContent = v;
 function segPick(b) { [...b.parentNode.children].forEach(x => x.classList.toggle('on', x === b)); }
 const segVal = id => { const b = $(id + ' button.on'); return b ? b.dataset.v : ''; };
 function chipsInto(id, arr, val) { $(id).innerHTML = arr.map(v => `<button data-v="${esc(v)}" class="${v === val ? 'on' : ''}" onclick="segPick(this)">${esc(v)}</button>`).join(''); }
-function openForm(id) { const d = $(id); d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+/* بيسكرول للعنصر بحيث يظهر تحت الهيدر الثابت مش وراه */
+function scrollToEl(el) { const h = $('header').offsetHeight + 8; scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - h), behavior: 'smooth' }); }
+function openForm(id) { const d = $(id); d.open = true; requestAnimationFrame(() => scrollToEl(d)); }
 
 /* ===== 📱 واتساب وجهات الاتصال ===== */
 function waPhone(p) { let d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = cfg.cc + d.slice(1); else if (!d.startsWith(cfg.cc) && d.length <= 10) d = cfg.cc + d; return d; }
@@ -821,7 +823,7 @@ function stepNext(n) {
   if (n === 3 && !OF.items.length) return toast('⚠️ ضيفي موديل واحد على الأقل');
   openStep(n + 1);
 }
-function openStep(k) { for (let i = 1; i <= 5; i++) $('#os' + i).open = i === k; stepSum(); const d = $('#os' + k); if (d) setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+function openStep(k) { for (let i = 1; i <= 5; i++) $('#os' + i).open = i === k; stepSum(); const d = $('#os' + k); if (d) requestAnimationFrame(() => scrollToEl(d)); }
 function stepSum() {
   const n = $('#o_name').value.trim(), a = areaVal('o'), cnt = OF.items.reduce((x, i) => x + i.q, 0);
   const sub = OF.items.reduce((x, it) => x + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value);
@@ -1056,7 +1058,7 @@ function renderModels() {
   $('#mCatChips').innerHTML = cats.length ? ['الكل', ...cats, 'موقوفة'].map(c => `<button class="${c === mCat ? 'on' : ''}" onclick="mCat='${esc(c)}';renderModels()">${esc(c)}</button>`).join('') : '';
   const q = $('#m_q').value.trim();
   const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors).includes(q)));
-  $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)$('#modelDet').scrollIntoView({behavior:'smooth'})"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${money(m.sell)}</small></div></button>`; }).join('')
+  $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)scrollToEl($('#modelDet'))"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${money(m.sell)}</small></div></button>`; }).join('')
     || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش نتايج' : '🧕 ضيفي أول موديل من «موديل جديد» فوق'}</div>`;
   const m = mOpen && model(mOpen);
   $('#modelDet').innerHTML = m ? `<div class="md"><div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
