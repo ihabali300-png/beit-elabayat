@@ -220,9 +220,10 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_area,#c_area,#b_area,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_area button,#c_area button,#b_area button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#m_type button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
+#o_area,#c_area,#b_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_area button,#c_area button,#b_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bForm .grid>*{min-width:0}#bForm input{min-width:0}
+#m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
 #oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
 #oForm input,#oForm select,#cForm input,#kForm input{padding:7px 9px;font-size:14.5px;border-radius:10px}
@@ -519,7 +520,15 @@ main{padding-top:10px}
         <div><label>💳 الباقي عليها</label><input id="b_amt" type="number" inputmode="decimal" placeholder="0"></div>
         <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="b_area"></div>
           <div class="addarea" id="b_areaAdd"><input id="b_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('b')">✓ ضيفي</button></div></div>
-        <div class="full"><label>📝 خدت إيه (من الدفتر)</label><input id="b_note" placeholder="مثلاً: عباية سودة + إدناء — آخر دفعة في نوفمبر"></div>
+        <div class="full"><label>📝 ملاحظات</label><input id="b_note" placeholder="مثلاً: آخر دفعة في نوفمبر"></div>
+      </div>
+      <div class="stl" style="margin-top:10px"><label>🛍️ اشترت إيه قبل كده (للسجل بس)</label>
+        <div id="b_items"></div>
+        <div class="chipsel" id="b_types"></div>
+        <div class="grid"><div class="full"><input id="b_iname" placeholder="اسم القطعة"></div>
+          <div><input id="b_iprice" type="number" inputmode="decimal" placeholder="السعر"></div>
+          <div><input id="b_idate" type="month"></div></div>
+        <button class="btn sec nxt" onclick="oldItemAdd()">➕ ضيفي القطعة</button>
       </div>
       <div class="btnrow"><button class="btn" onclick="saveOld()">💾 حفظ وأضيفي اللي بعدها</button><button class="btn sec" onclick="resetOld()">مسح</button></div>
     </div></details>
@@ -579,7 +588,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 21;
+const APP_V = 22;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -609,8 +618,9 @@ const APPR = 'على الاختيار';
 const STS = ['جديد', 'اتجهز', 'اتشحن', 'اتسلّم', APPR, 'مرتجع', 'اتلغى'];
 const ST_I = { 'جديد': '🆕', 'اتجهز': '📦', 'اتشحن': '🚚', 'اتسلّم': '✅', 'على الاختيار': '🔄', 'مرتجع': '↩️', 'اتلغى': '❌' };
 const DEAD = ['مرتجع', 'اتلغى'], OPEN = ['جديد', 'اتجهز', 'اتشحن', APPR];
-const live = o => !DEAD.includes(o.status) && o.status !== APPR;   // بيعة فعلية (فلوس)
-const outStock = o => !DEAD.includes(o.status);                      // القطع خارجة من المخزون
+const OLD = 'قديم';   // مشتريات من الدفتر القديم: للعرض بس، مش بتتحسب
+const live = o => !DEAD.includes(o.status) && o.status !== APPR && o.status !== OLD;   // بيعة فعلية (فلوس)
+const outStock = o => !DEAD.includes(o.status) && o.status !== OLD;                      // القطع خارجة من المخزون
 const opts = (m, k) => { const a = list(m && m[k]); return a.length ? a : ['-']; };
 const vkey = (m, c, s) => m + '|' + (c || '-') + '|' + (s || '-');
 const isApk = /BeitApk/.test(navigator.userAgent) && window.BeitApp;
@@ -994,7 +1004,7 @@ function renderOrders() {
   $('#orderList').innerHTML = byDay(os, orderCard) || '<div class="empty">📭 مفيش طلبات هنا</div>';
   if (SET) renderSettle();
 }
-const oMatch = (o, s) => s === 'الكل' ? true : s === 'مفتوحة' ? OPEN.includes(o.status) : s === 'عليها فلوس' ? live(o) && custDue(o) > 0 : o.status === s;
+const oMatch = (o, s) => o.status === OLD ? false : s === 'الكل' ? true : s === 'مفتوحة' ? OPEN.includes(o.status) : s === 'عليها فلوس' ? live(o) && custDue(o) > 0 : o.status === s;
 function orderCard(o) {
   if (o.status === APPR) return apprCard(o);
   const i = STS.indexOf(o.status), nx = i > -1 && i < 3 ? STS[i + 1] : null, due = custDue(o);
@@ -1246,6 +1256,7 @@ function renderCustomers() {
   $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.late ? '<span class="badge s-اتلغى">⏰ متأخرة</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
     ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
+    ${oldOrder(c.id) ? `<div class="its">📜 اشترت قبل كده: ${oldOrder(c.id).items.map(i => esc(i.n)).join('، ')}</div>` : ''}
     <div class="mn"><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>عليها</span><strong class="${k.due ? 'neg' : 'pos'}">${fmt(k.due)}</strong></div><div><span>آخر دفعة</span><strong style="font-size:12px">${k.lastPay ? dayLbl(k.lastPay) : '—'}</strong></div></div>
     <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📒 كشف الحساب</summary><div class="in">${ledger(c.id).reverse().map(x => `<div class="item"><div class="t"><b>${esc(x.t)}</b><small>${x.date ? dayLbl(x.date) : ''} · الرصيد ${fmt(x.bal)}</small></div><span class="v ${x.c ? 'pos' : ''}">${x.d ? '+' + fmt(x.d) : '−' + fmt(x.c)}</span>${x.photo ? `<button class="ib" onclick="location.href='${esc(x.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, ''))}'">🖼️</button>` : ''}${x.k === 'p' ? `<button class="ib del" onclick="arm(this,()=>{doOp('delete','collections','${x.id}');toast('🗑️ اتمسحت')})">🗑️</button>` : x.k === 'o' ? `<button class="ib" onclick="editOrder('${x.id}')">✏️</button>` : ''}</div>`).join('') || '<div class="empty">مفيش حركة</div>'}</div></details>
     <div class="acts">${c.phone ? `<button class="ib" onclick='wa(${JSON.stringify(c.phone)},"")'>💬 واتساب</button><button class="ib" onclick='call(${JSON.stringify(c.phone)})'>📞 اتصال</button>` : ''}
@@ -1257,18 +1268,32 @@ function renderCustomers() {
 }
 
 /* ===== 📜 الدفتر القديم ===== */
-let BF = { id: null };
-function resetOld() { BF = { id: null }; ['#b_name', '#b_phone', '#b_amt', '#b_note'].forEach(i => $(i).value = ''); areaChips('b', ''); $('#bFormT').textContent = '👩 زبونة من الدفتر'; }
+let BF = { id: null, items: [] };
+const oldOrder = cid => st.orders.find(o => o.custId === cid && o.status === OLD);
+function renderOldItems() {
+  $('#b_types').innerHTML = types().slice(0, 15).map(t => `<button onclick="$('#b_iname').value=this.textContent;$('#b_iprice').focus()">${esc(t)}</button>`).join('');
+  $('#b_items').innerHTML = BF.items.length ? `<div class="cart">${BF.items.map((it, i) => `<div class="item"><div class="t"><b>${esc(it.n)}</b><small>${it.d ? it.d.split('-').reverse().join('/') : 'من غير تاريخ'}</small></div><span class="v">${it.p ? fmt(it.p) : '—'}</span><button class="ib del" onclick="BF.items.splice(${i},1);renderOldItems()">✖</button></div>`).join('')}<div class="total"><span>${BF.items.length} قطعة</span><span>${money(BF.items.reduce((a, i) => a + num(i.p), 0))}</span></div></div>` : '';
+}
+function oldItemAdd() {
+  const n = $('#b_iname').value.trim(); if (!n) return toast('⚠️ اكتبي اسم القطعة');
+  BF.items.push({ n, p: num($('#b_iprice').value), q: 1, d: $('#b_idate').value }); $('#b_iname').value = ''; $('#b_iprice').value = ''; renderOldItems();
+}
+function resetOld() { BF = { id: null, items: [] }; renderOldItems(); ['#b_name', '#b_phone', '#b_amt', '#b_note', '#b_iname', '#b_iprice', '#b_idate'].forEach(i => $(i).value = ''); areaChips('b', ''); $('#bFormT').textContent = '👩 زبونة من الدفتر'; }
 function oldFill() {
   const c = st.customers.find(x => x.name === $('#b_name').value.trim()); if (!c) { BF.id = null; return; }
-  BF.id = c.id; $('#b_phone').value = c.phone || ''; $('#b_amt').value = num(c.oldBal) || ''; areaChips('b', c.area || '');
+  BF.id = c.id; const oo = oldOrder(c.id); BF.items = oo ? JSON.parse(JSON.stringify(oo.items || [])) : []; renderOldItems(); $('#b_phone').value = c.phone || ''; $('#b_amt').value = num(c.oldBal) || ''; areaChips('b', c.area || '');
 }
 function saveOld() {
   const name = $('#b_name').value.trim(); if (!name) return toast('⚠️ اكتبي الاسم');
   const amt = num($('#b_amt').value), note = $('#b_note').value.trim(), area = areaVal('b'), phone = $('#b_phone').value.trim();
+  if ($('#b_iname').value.trim()) oldItemAdd();
   const c = st.customers.find(x => x.id === BF.id) || st.customers.find(x => x.name === name);
   if (c) doOp('update', 'customers', { id: c.id, name, phone: phone || c.phone || '', area: area || c.area || '', oldBal: amt, note: note ? (c.note && !c.note.includes(note) ? c.note + ' · ' : '') + '📜 ' + note : (c.note || '') });
-  else doOp('add', 'customers', { id: uid(), name, phone, address: '', area, oldBal: amt, note: note ? '📜 ' + note : '', created: today() });
+  const cid = c ? c.id : uid();
+  if (!c) doOp('add', 'customers', { id: cid, name, phone, address: '', area, oldBal: amt, note: note ? '📜 ' + note : '', created: today() });
+  const oo = oldOrder(cid), its = BF.items, tot = its.reduce((a, i) => a + num(i.p), 0), last = its.map(i => i.d).filter(Boolean).sort().pop();
+  if (its.length) doOp(oo ? 'update' : 'add', 'orders', { id: oo ? oo.id : uid(), date: last ? last + '-01' : '', no: '', custId: cid, custName: name, phone, address: '', area, items: its, subtotal: tot, discount: 0, ship: 0, total: tot, paid: 0, status: OLD, payType: '', payMethod: '', channel: '', courier: '', note: '📜 من الدفتر القديم' });
+  else if (oo) doOp('delete', 'orders', oo.id);
   toast('✅ ' + name + ' — ' + money(amt)); resetOld(); $('#b_name').focus();
 }
 function editOld(id) { const c = st.customers.find(x => x.id === id); openForm('#bForm'); $('#b_name').value = c.name; oldFill(); $('#bFormT').textContent = '✏️ ' + c.name; }
@@ -1276,13 +1301,13 @@ function saveSupOld(id, inp) { doOp('update', 'suppliers', { id, oldBal: num(inp
 function renderOld() {
   if (!cfg.startDate) { cfg.startDate = today(); LS.set('ba_cfg', cfg); }
   $('#oldStart').textContent = dayLbl(cfg.startDate) + ' (' + cfg.startDate + ')';
-  const L = st.customers.filter(c => num(c.oldBal)), tot = L.reduce((a, c) => a + num(c.oldBal), 0), left = L.reduce((a, c) => a + (D.cust[c.id] ? D.cust[c.id].due : 0), 0);
+  const L = st.customers.filter(c => num(c.oldBal) || oldOrder(c.id)), tot = L.reduce((a, c) => a + num(c.oldBal), 0), left = L.reduce((a, c) => a + (D.cust[c.id] ? D.cust[c.id].due : 0), 0);
   const sup = st.suppliers.reduce((a, x) => a + num(x.oldBal), 0);
   $('#oldKpis').innerHTML = `<div class="kpi"><span>👩 زبونات من الدفتر</span><strong>${L.length}</strong></div><div class="kpi"><span>📜 إجمالي الدفتر</span><strong>${money(tot)}</strong></div>
     <div class="kpi ${left ? 'neg' : ''}"><span>💳 لسه عندهم دلوقتي</span><strong>${money(left)}</strong></div><div class="kpi"><span>🚚 عليكي للموردين</span><strong>${money(sup)}</strong></div>`;
   $('#oldSup').innerHTML = st.suppliers.map(x => `<div class="item"><div class="t"><b>${esc(x.name)}</b><small>الباقي ليه من قبل التطبيق</small></div><input type="number" inputmode="decimal" value="${num(x.oldBal) || ''}" placeholder="0" style="width:110px;padding:7px" onchange="saveSupOld('${x.id}',this)"></div>`).join('') || '<div class="empty">ضيفي الموردين الأول من 🚚 الموردين</div>';
   const q = $('#b_q').value.trim();
-  $('#oldList').innerHTML = L.filter(c => !q || (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).includes(q)).sort((a, b) => num(b.oldBal) - num(a.oldBal)).map(c => { const k = D.cust[c.id] || { due: 0 }; return `<div class="item"><div class="t"><b>${esc(c.name)}</b><small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📜 ${fmt(c.oldBal)} · ${k.due ? 'لسه عليها ' + fmt(k.due) : '✅ خلّصت'}${c.note ? ' · ' + esc(c.note) : ''}</small></div><button class="ib" onclick="editOld('${c.id}')">✏️</button></div>`; }).join('') || '<div class="empty">📭 لسه مفيش أرصدة قديمة — ابدئي من «زبونة من الدفتر»</div>';
+  $('#oldList').innerHTML = L.filter(c => !q || (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).includes(q)).sort((a, b) => num(b.oldBal) - num(a.oldBal)).map(c => { const k = D.cust[c.id] || { due: 0 }; return `<div class="item"><div class="t"><b>${esc(c.name)}</b><small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📜 ${fmt(c.oldBal)} · ${oldOrder(c.id) ? '🛍️ ' + oldOrder(c.id).items.length + ' قطعة · ' : ''}${k.due ? 'لسه عليها ' + fmt(k.due) : '✅ خلّصت'}${c.note ? ' · ' + esc(c.note) : ''}</small></div><button class="ib" onclick="editOld('${c.id}')">✏️</button></div>`; }).join('') || '<div class="empty">📭 لسه مفيش أرصدة قديمة — ابدئي من «زبونة من الدفتر»</div>';
 }
 
 /* ===== 🚚 الموردين ===== */
@@ -1412,7 +1437,7 @@ function renderLog() {
   if (!F.log) fbar('log', renderLog);
   $('#lKinds').innerHTML = Object.keys(KINDS).map(k => `<button class="${k === lKind ? 'on' : ''}" onclick="lKind='${k}';renderLog()">${KINDS[k]} ${k}</button>`).join('');
   const R = [];
-  if (/الكل|طلبات/.test(lKind)) st.orders.forEach(o => R.push({ date: o.date, k: '🛒', t: `طلب #${o.no} · ${o.custName}`, s: (o.items || []).map(i => i.n + ' ' + vlbl(i.c, i.s)).join('، ') + ' · ' + o.status, v: o.total, ed: `editOrder('${o.id}')`, del: ['orders', o.id] }));
+  if (/الكل|طلبات/.test(lKind)) st.orders.filter(o => o.status !== OLD).forEach(o => R.push({ date: o.date, k: '🛒', t: `طلب #${o.no} · ${o.custName}`, s: (o.items || []).map(i => i.n + ' ' + vlbl(i.c, i.s)).join('، ') + ' · ' + o.status, v: o.total, ed: `editOrder('${o.id}')`, del: ['orders', o.id] }));
   if (/الكل|بضاعة/.test(lKind)) st.purchases.forEach(p => R.push({ date: p.date, k: '📥', t: 'بضاعة من ' + p.supName, s: (p.items || []).map(i => i.n + ' ' + vlbl(i.c, i.s) + ' ×' + i.q).join('، '), v: p.total, ed: `editPurchase('${p.id}')`, del: ['purchases', p.id] }));
   if (/الكل|تحصيل/.test(lKind)) st.collections.forEach(p => R.push({ date: p.date, k: M_I[p.method] || '💵', t: 'دفعة من ' + p.name, s: (p.method || '') + (p.ref ? ' · ' + p.ref : '') + (p.note ? ' · ' + p.note : ''), v: p.amount, del: ['collections', p.id] }));
   if (/الكل|دفعات/.test(lKind)) st.payments.forEach(y => R.push({ date: y.date, k: '💵', t: 'دفعة للمورد ' + y.name, s: y.note || '', v: y.amount, del: ['payments', y.id] }));
