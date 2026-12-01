@@ -356,7 +356,9 @@ main{padding-top:10px}
       <div class="grid">
         <div class="full"><label>🏷️ اسم الموديل</label><input id="m_name" placeholder="مثلاً: عباية كريب سادة"></div>
         <div class="full"><label>📂 النوع</label><div class="chipsel" id="m_type"></div>
-          <div class="addarea" id="m_typeAdd"><input id="m_typeNew" placeholder="اسم النوع الجديد"><button class="ib go" onclick="addType()">✓ ضيفي</button></div></div>
+          <div class="addarea" id="m_typeAdd"><input id="m_typeNew" placeholder="اسم النوع الجديد"><button class="ib go" onclick="addType()">✓ ضيفي</button></div>
+          <div class="addarea" id="m_typeEd"><input id="m_typeEdN"><button class="ib go" onclick="saveTypeEd()">✓ حفظ</button><button class="ib del" onclick="arm(this,delTypeEd)">🗑️</button></div>
+          <div class="hint" id="m_typeHint" style="display:none">✏️ دوسي على النوع اللي عايزة تعدّليه أو تمسحيه</div></div>
         <div><label>💰 سعر البيع</label><input id="m_sell" type="number" inputmode="decimal"></div>
         <div><label>🧾 سعر الشراء</label><input id="m_buy" type="number" inputmode="decimal"></div>
         <div class="full stockhint" id="m_instHint"></div>
@@ -591,7 +593,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 23;
+const APP_V = 24;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1072,7 +1074,7 @@ function doSettle() {
 let MF = { id: null, photo: '', data: null }, mCat = 'الكل', mOpen = null;
 function resetModel() {
   MF = { id: null, photo: '', data: null };
-  typeChips(''); ['#m_name', '#m_sell', '#m_buy', '#m_colors', '#m_note'].forEach(i => $(i).value = '');
+  TE = null; typeChips(''); ['#m_name', '#m_sell', '#m_buy', '#m_colors', '#m_note'].forEach(i => $(i).value = '');
   $('#m_sizes').value = cfg.sizes; setVc('#m_min', 1); fillModelExtras('', lastCol()); $('#m_img').style.display = 'none'; $('#mFormT').textContent = '➕ موديل جديد';
 }
 async function gotPhoto(inp) {
@@ -1113,9 +1115,29 @@ function fillModelExtras(sup, col) {
 }
 /* 📂 أنواع الموديلات */
 const types = () => [...new Set([...list(cfg.types), ...st.models.map(m => m.cat).filter(Boolean)])].filter(t => !['إسدال', 'طرحة', 'نقاب'].includes(t) || st.models.some(m => m.cat === t));
+let TE = null;   // وضع تعديل الأنواع
 function typeChips(val) {
-  $('#m_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === val ? 'on' : ''}" onclick="areaTap(this)">${esc(t)}</button>`).join('') + `<button class="add" onclick="$('#m_typeAdd').classList.toggle('on');$('#m_typeNew').focus()">➕ جديد</button>`;
-  $('#m_typeAdd').classList.remove('on');
+  if (val === undefined) val = typeVal();
+  $('#m_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${TE !== null ? (t === TE ? 'on' : '') : (t === val ? 'on' : '')}" ${TE !== null ? 'style="border-style:dashed"' : ''} onclick="${TE !== null ? 'pickTypeEd(this.dataset.v)' : 'areaTap(this)'}">${esc(t)}</button>`).join('')
+    + (TE !== null ? `<button class="add" onclick="TE=null;typeChips()">✓ خلصت</button>` : `<button class="add" onclick="$('#m_typeAdd').classList.toggle('on');$('#m_typeNew').focus()">➕ جديد</button><button class="add" onclick="TE='';typeChips()">✏️ تعديل</button>`);
+  $('#m_typeAdd').classList.remove('on'); $('#m_typeEd').classList.toggle('on', !!TE); $('#m_typeHint').style.display = TE === '' ? '' : 'none';
+}
+function pickTypeEd(t) { TE = t; $('#m_typeEdN').value = t; typeChips(); $('#m_typeEdN').focus(); }
+function saveTypeEd() {
+  const n = $('#m_typeEdN').value.trim(), o = TE; if (!n || !o) return;
+  if (n !== o) {
+    const L = list(cfg.types); const i = L.indexOf(o); if (i > -1) L[i] = n; else L.push(n);
+    cfg.types = [...new Set(L)].join('، '); LS.set('ba_cfg', cfg);
+    st.models.filter(m => m.cat === o).forEach(m => doOp('update', 'models', { id: m.id, cat: n }));
+    toast('✏️ ' + o + ' ← ' + n);
+  }
+  TE = ''; typeChips();
+}
+function delTypeEd() {
+  const o = TE; if (!o) return;
+  const n = st.models.filter(m => m.cat === o).length;
+  if (n) return toast(`⚠️ فيه ${n} موديل من النوع ده — غيّري اسمه بدل ما تمسحيه، أو غيّري نوع الموديلات الأول`);
+  cfg.types = list(cfg.types).filter(t => t !== o).join('، '); LS.set('ba_cfg', cfg); toast('🗑️ اتمسح ' + o); TE = ''; typeChips();
 }
 const typeVal = () => { const b = $('#m_type button.on'); return b ? b.dataset.v : ''; };
 function addType() {
