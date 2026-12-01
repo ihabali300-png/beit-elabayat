@@ -117,7 +117,9 @@ textarea{min-height:60px;resize:vertical}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .badge{font-size:11.5px;padding:2px 9px;border-radius:20px;font-weight:800;white-space:nowrap}
 .s-جديد{background:#1e3a8a;color:#bfdbfe}.s-اتجهز{background:#4c1d95;color:#ddd6fe}.s-اتشحن{background:#78350f;color:#fde68a}
-.s-اتسلّم{background:#14532d;color:#bbf7d0}.s-مرتجع{background:#7c2d12;color:#fed7aa}.s-اتلغى{background:#3f3f46;color:#d4d4d8}
+.s-اتسلّم{background:#14532d;color:#bbf7d0}.s-مرتجع{background:#7c2d12;color:#fed7aa}.s-اتلغى{background:#3f3f46;color:#d4d4d8}.s-على{background:#0c4a6e;color:#bae6fd}
+.units{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.units button{border:1.5px dashed var(--bd);background:var(--in);color:var(--mut);border-radius:12px;padding:7px 10px;font-family:inherit;font-weight:700;font-size:13px}.units button.on{border-style:solid;border-color:var(--acc);background:var(--sel);color:var(--acc)}
+.stl{background:var(--card);border:1px solid var(--selb);border-radius:12px;padding:10px;margin-top:8px}
 .pos{color:var(--grn);font-weight:800}.neg{color:var(--red);font-weight:800}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .mc{background:var(--in);border:1px solid var(--bd);border-radius:14px;overflow:hidden;text-align:start;padding:0;font-family:inherit;color:var(--txt);display:flex;flex-direction:column}
@@ -491,7 +493,7 @@ td.z{color:var(--red);font-weight:800}td.l{color:var(--amb);font-weight:800}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 11;
+const APP_V = 12;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -517,10 +519,12 @@ const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', '�
 const dayLbl = d => d === today() ? 'النهارده' : d === addDays(today(), -1) ? 'امبارح' : DAYS[new Date(d + 'T12:00').getDay()] + ' ' + (+d.slice(8)) + '/' + (+d.slice(5, 7));
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
 function arm(b, fn) { if (b.classList.contains('armed')) { fn(); return; } const o = b.innerHTML; b.classList.add('armed'); b.innerHTML = 'متأكدة؟'; setTimeout(() => { b.classList.remove('armed'); b.innerHTML = o; }, 3000); }
-const STS = ['جديد', 'اتجهز', 'اتشحن', 'اتسلّم', 'مرتجع', 'اتلغى'];
-const ST_I = { 'جديد': '🆕', 'اتجهز': '📦', 'اتشحن': '🚚', 'اتسلّم': '✅', 'مرتجع': '↩️', 'اتلغى': '❌' };
-const DEAD = ['مرتجع', 'اتلغى'], OPEN = ['جديد', 'اتجهز', 'اتشحن'];
-const live = o => !DEAD.includes(o.status);
+const APPR = 'على الاختيار';
+const STS = ['جديد', 'اتجهز', 'اتشحن', 'اتسلّم', APPR, 'مرتجع', 'اتلغى'];
+const ST_I = { 'جديد': '🆕', 'اتجهز': '📦', 'اتشحن': '🚚', 'اتسلّم': '✅', 'على الاختيار': '🔄', 'مرتجع': '↩️', 'اتلغى': '❌' };
+const DEAD = ['مرتجع', 'اتلغى'], OPEN = ['جديد', 'اتجهز', 'اتشحن', APPR];
+const live = o => !DEAD.includes(o.status) && o.status !== APPR;   // بيعة فعلية (فلوس)
+const outStock = o => !DEAD.includes(o.status);                      // القطع خارجة من المخزون
 const opts = (m, k) => { const a = list(m && m[k]); return a.length ? a : ['-']; };
 const vkey = (m, c, s) => m + '|' + (c || '-') + '|' + (s || '-');
 const isApk = /BeitApk/.test(navigator.userAgent) && window.BeitApp;
@@ -598,7 +602,8 @@ function compute() {
   const add = (m, c, s, q) => { const k = vkey(m, c, s); stock[k] = (stock[k] || 0) + q; mQty[m] = (mQty[m] || 0) + q; };
   st.purchases.forEach(p => (p.items || []).forEach(it => add(it.m, it.c, it.s, num(it.q))));
   st.adjust.forEach(a => add(a.modelId, a.color, a.size, num(a.qty)));
-  st.orders.filter(live).forEach(o => (o.items || []).forEach(it => { add(it.m, it.c, it.s, -num(it.q)); sold[it.m] = (sold[it.m] || 0) + num(it.q); }));
+  let appr = 0;
+  st.orders.filter(outStock).forEach(o => (o.items || []).forEach(it => { add(it.m, it.c, it.s, -num(it.q)); if (o.status === APPR) appr += num(it.q); else sold[it.m] = (sold[it.m] || 0) + num(it.q); }));
   const cust = {}, byC = {}, oDue = {}, mk = () => ({ n: 0, spent: 0, due: 0, last: '', paid: 0, coll: 0, lastPay: '', old: 0, bal: 0, late: false });
   st.customers.forEach(c => { cust[c.id] = mk(); cust[c.id].old = num(c.oldBal); });
   st.orders.filter(live).forEach(o => { const c = cust[o.custId] || (cust[o.custId] = mk()); c.n++; c.spent += num(o.total); c.paid += num(o.paid); if (o.date > c.last) c.last = o.date; (byC[o.custId] = byC[o.custId] || []).push(o); });
@@ -618,7 +623,7 @@ function compute() {
   st.models.filter(m => m.active !== false && m.active !== 'FALSE').forEach(m => opts(m, 'colors').forEach(c => opts(m, 'sizes').forEach(s => {
     const q = stock[vkey(m.id, c, s)] || 0; if (q <= num(m.minQty)) low.push({ m, c, s, q });
   })));
-  D = { stock, mQty, sold, cust, sup, low, oDue };
+  D = { stock, mQty, sold, cust, sup, low, oDue, appr };
 }
 const qtyOf = (m, c, s) => D.stock[vkey(m, c, s)] || 0;
 const model = id => st.models.find(m => m.id === id);
@@ -746,6 +751,8 @@ function renderHome() {
   const out = D.low.filter(x => x.q <= 0), low = D.low.filter(x => x.q > 0);
   if (out.length) A.push(`<div class="alrt bad"><b>🚫</b><div><span>${out.length} صنف خلص من المخزون</span><small>${out.slice(0, 4).map(x => esc(x.m.name) + ' ' + vlbl(x.c, x.s)).join('، ')}</small></div><button class="ib" onclick="go('stock')">شوفي</button></div>`);
   if (low.length) A.push(`<div class="alrt warn"><b>⚠️</b><div><span>${low.length} صنف قرّب يخلص</span><small>${low.slice(0, 4).map(x => esc(x.m.name) + ' ' + vlbl(x.c, x.s) + ' (' + x.q + ')').join('، ')}</small></div><button class="ib" onclick="go('stock')">شوفي</button></div>`);
+  const ap = st.orders.filter(o => o.status === APPR);
+  if (ap.length) A.push(`<div class="alrt warn"><b>🔄</b><div><span>${D.appr} قطعة عند ${ap.length} زبونة على الاختيار</span><small>${ap.slice(0, 4).map(o => esc(o.custName) + ' (' + dayLbl(o.date) + ')').join('، ')}</small></div><button class="ib" onclick="go('orders');setOSt('على الاختيار')">شوفي</button></div>`);
   if (lateC.length) A.push(`<div class="alrt bad"><b>⏰</b><div><span>${lateC.length} زبونة عدّى عليها شهر من غير دفعة</span><small>${lateC.slice(0, 4).map(c => esc(c.name) + ' (' + fmt(D.cust[c.id].due) + ')').join('، ')}</small></div><button class="ib" onclick="go('customers');setCF('متأخرة')">شوفي</button></div>`);
   const debt = Object.entries(D.cust).filter(([, c]) => c.due > 0).length;
   if (debt) A.push(`<div class="alrt warn"><b>💳</b><div><span>${debt} زبونة عليهم فلوس</span><small>الإجمالي ${money(due)}</small></div><button class="ib" onclick="go('customers');setCF('عليها فلوس')">شوفي</button></div>`);
@@ -817,9 +824,10 @@ function setPayType() {
   $('#o_paidL').textContent = inst ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').placeholder = inst ? '0' : 'كله';
   renderCart(); renderVar();
 }
-const paidVal = tot => $('#o_paid').value === '' && !isInst() ? tot : num($('#o_paid').value);
+const paidVal = tot => $('#o_paid').value === '' && !isInst() && segVal('#o_status') !== APPR ? tot : num($('#o_paid').value);
 function cartTotals() {
   const sub = OF.items.reduce((a, it) => a + it.q * it.p, 0), tot = sub - num($('#o_disc').value) + num($('#o_ship').value), rem = tot - paidVal(tot);
+  if (segVal('#o_status') === APPR) { $('#o_tot').innerHTML = `<span>🔄 قيمة القطع: ${money(tot)}</span><span class="hint">بتتحاسب على اللي تختاره بس</span>`; return; }
   $('#o_tot').innerHTML = `<span>المطلوب: ${money(tot)}</span><span class="${rem > 0 ? 'neg' : 'pos'}">${rem > 0 ? 'الباقي ' + money(rem) : '✅ خالص'}</span>`;
 }
 function saveOrder() {
@@ -866,9 +874,11 @@ function renderOrders() {
   const os = st.orders.filter(o => (oArea === 'كل المناطق' || custArea(o) === oArea) && oMatch(o, oSt) && inF('orders', o.date, [o.no, o.custName, o.phone, o.courier, o.note, ...(o.items || []).map(i => i.n + ' ' + i.c + ' ' + i.s)].join(' ')))
     .sort((a, b) => b.date.localeCompare(a.date) || num(b.no) - num(a.no));
   $('#orderList').innerHTML = byDay(os, orderCard) || '<div class="empty">📭 مفيش طلبات هنا</div>';
+  if (SET) renderSettle();
 }
 const oMatch = (o, s) => s === 'الكل' ? true : s === 'مفتوحة' ? OPEN.includes(o.status) : s === 'عليها فلوس' ? live(o) && custDue(o) > 0 : o.status === s;
 function orderCard(o) {
+  if (o.status === APPR) return apprCard(o);
   const i = STS.indexOf(o.status), nx = i > -1 && i < 3 ? STS[i + 1] : null, due = custDue(o);
   return `<div class="oc"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${custArea(o) ? '📍 ' + esc(custArea(o)) + ' · ' : ''}${esc(o.phone || '')} ${o.address ? '· ' + esc(o.address) : ''}</small></b>${o.payType === 'تقسيط' ? '<span class="badge s-اتجهز">📆 تقسيط</span>' : ''}<span class="badge s-${o.status}">${ST_I[o.status] || ''} ${o.status}</span></div>
     <div class="its">${(o.items || []).map(it => `<b>${esc(it.n)}</b> ${vlbl(it.c, it.s)} × ${it.q}`).join(' · ')}${o.channel ? ' · 📣 ' + esc(o.channel) : ''}${o.courier ? ' · 🛵 ' + esc(o.courier) : ''}${o.note ? '<br>📝 ' + esc(o.note) : ''}</div>
@@ -879,6 +889,52 @@ function orderCard(o) {
       <button class="ib" onclick="editOrder('${o.id}')">✏️</button>
       ${live(o) ? `<button class="ib" onclick="arm(this,()=>setStatus('${o.id}','${o.status === 'اتسلّم' ? 'مرتجع' : 'اتلغى'}'))">${o.status === 'اتسلّم' ? '↩️ مرتجع' : '❌ إلغاء'}</button>` : `<button class="ib" onclick="setStatus('${o.id}','جديد')">♻️ رجّعيه</button>`}
       <button class="ib del" onclick="arm(this,()=>{doOp('delete','orders','${o.id}');toast('🗑️ اتمسح')})">🗑️</button></div></div>`;
+}
+
+/* ===== 🔄 على الاختيار: الزبونة بتاخد كذا قطعة تختار منهم ===== */
+let SET = null;
+function apprCard(o) {
+  const n = (o.items || []).reduce((a, i) => a + num(i.q), 0), days = Math.round((new Date(today()) - new Date(o.date)) / 864e5);
+  return `<div class="oc" style="border-color:#0369a1"><div class="top"><b>#${o.no} · ${esc(o.custName)}<small>${custArea(o) ? '📍 ' + esc(custArea(o)) + ' · ' : ''}${esc(o.phone || '')}</small></b><span class="badge s-على">🔄 على الاختيار</span></div>
+    <div class="its">🧕 خدت <b>${n}</b> قطع تختار منهم: ${(o.items || []).map(it => `<b>${esc(it.n)}</b> ${vlbl(it.c, it.s)}${num(it.q) > 1 ? ' × ' + it.q : ''}`).join(' · ')}<br>⏳ من ${days ? days + ' يوم' : 'النهارده'}${o.note ? ' · 📝 ' + esc(o.note) : ''}</div>
+    <div class="acts"><button class="ib go" onclick="settle('${o.id}')">✅ تقفيل: اشترت إيه؟</button>
+      <button class="ib" onclick="arm(this,()=>{doOp('update','orders',{id:'${o.id}',status:'اتلغى',note:'رجّعت كل القطع'});toast('↩️ القطع رجعت المخزون')})">↩️ رجّعت كله</button>
+      <button class="ib" onclick="editOrder('${o.id}')">✏️</button>
+      <button class="ib del" onclick="arm(this,()=>{doOp('delete','orders','${o.id}');toast('🗑️ اتمسح')})">🗑️</button></div>
+    <div id="stl-${o.id}"></div></div>`;
+}
+function settle(id) {
+  const o = st.orders.find(x => x.id === id); if (!o) return;
+  const units = []; (o.items || []).forEach((it, i) => { for (let k = 0; k < num(it.q); k++) units.push({ i, on: false }); });
+  SET = { id, units, type: 'كاش' }; renderSettle();
+}
+function renderSettle() {
+  if (!SET) return; const o = st.orders.find(x => x.id === SET.id), box = $('#stl-' + SET.id); if (!o || !box) return;
+  const inst = SET.type === 'تقسيط', price = it => { const cp = it.cp != null ? num(it.cp) : num(it.p); return inst ? instPrice(cp) : cp; };
+  const tot = SET.units.filter(u => u.on).reduce((a, u) => a + price(o.items[u.i]), 0);
+  const keep = { paid: $('#stl_paid') ? $('#stl_paid').value : '', pm: $('#stl_pm .on') ? $('#stl_pm .on').dataset.v : 'كاش' };
+  box.innerHTML = `<div class="stl"><label>👆 دوسي على القطع اللي اشترتها، والباقي هيرجع المخزون</label>
+    <div class="units">${SET.units.map((u, k) => { const it = o.items[u.i]; return `<button class="${u.on ? 'on' : ''}" onclick="SET.units[${k}].on=!SET.units[${k}].on;renderSettle()">${u.on ? '✅' : '↩️'} ${esc(it.n)} ${vlbl(it.c, it.s)}</button>`; }).join('')}</div>
+    <label>💳 نوع البيع</label><div class="chipsel">${['كاش', 'تقسيط'].map(t => `<button class="${t === SET.type ? 'on' : ''}" onclick="SET.type='${t}';renderSettle()">${t === 'كاش' ? '💵' : '📆'} ${t}</button>`).join('')}</div>
+    <div class="grid"><div><label>${inst ? '💵 المقدم' : '💵 المدفوع'}</label><input id="stl_paid" type="number" inputmode="decimal" placeholder="${inst ? '0' : 'كله'}" value="${esc(keep.paid)}"></div>
+      <div class="total" style="align-items:flex-end"><span>المطلوب: ${money(tot)}</span></div></div>
+    <label>💳 اتدفع بـ</label><div class="chipsel" id="stl_pm">${METHODS.map(m => `<button data-v="${m}" class="${m === keep.pm ? 'on' : ''}" onclick="segPick(this)">${M_I[m]} ${m}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn" onclick="doSettle()">💾 تقفيل</button><button class="btn sec" onclick="SET=null;$('#stl-${o.id}').innerHTML=''">إلغاء</button></div></div>`;
+}
+function doSettle() {
+  const o = st.orders.find(x => x.id === SET.id); if (!o) return;
+  const inst = SET.type === 'تقسيط', kept = {}; SET.units.forEach(u => { if (u.on) kept[u.i] = (kept[u.i] || 0) + 1; });
+  const items = [], back = [];
+  (o.items || []).forEach((it, i) => {
+    const cp = it.cp != null ? num(it.cp) : num(it.p), k = kept[i] || 0, r = num(it.q) - k;
+    if (k) items.push(Object.assign({}, it, { q: k, cp, p: inst ? instPrice(cp) : cp }));
+    if (r) back.push(it.n + (vlbl(it.c, it.s) ? ' ' + vlbl(it.c, it.s) : '') + (r > 1 ? ' ×' + r : ''));
+  });
+  if (!items.length) { doOp('update', 'orders', { id: o.id, status: 'اتلغى', note: 'رجّعت كل القطع' }); SET = null; return toast('↩️ مفيش حاجة اتشرت — القطع رجعت المخزون'); }
+  const sub = items.reduce((a, it) => a + it.q * it.p, 0), total = sub - num(o.discount) + num(o.ship), pv = $('#stl_paid').value;
+  doOp('update', 'orders', { id: o.id, date: today(), items, subtotal: sub, total, payType: SET.type, paid: pv === '' && !inst ? total : num(pv), payMethod: segVal('#stl_pm') || 'كاش', status: 'اتسلّم',
+    note: [o.note, back.length ? '↩️ رجعت: ' + back.join('، ') : ''].filter(Boolean).join(' · ') });
+  SET = null; toast(`✅ اتقفل — اشترت ${items.reduce((a, i) => a + i.q, 0)} ورجعت ${back.length ? back.length : 0} صنف`);
 }
 
 /* ===== 🧕 الموديلات ===== */
@@ -961,7 +1017,7 @@ function delModel(id) { if (st.orders.some(o => (o.items || []).some(i => i.m ==
 let sFilter = 'الكل';
 function renderStock() {
   const ms = activeModels(); const tot = ms.reduce((a, m) => a + Math.max(0, D.mQty[m.id] || 0), 0), val = ms.reduce((a, m) => a + Math.max(0, D.mQty[m.id] || 0) * num(m.buy), 0);
-  $('#stockKpis').innerHTML = `<div class="kpi"><span>📦 القطع اللي عندك</span><strong>${fmt(tot)}</strong></div><div class="kpi"><span>💰 قيمتها بسعر الشراء</span><strong>${money(val)}</strong></div>`;
+  $('#stockKpis').innerHTML = `<div class="kpi"><span>📦 القطع اللي عندك</span><strong>${fmt(tot)}</strong></div><div class="kpi"><span>💰 قيمتها بسعر الشراء</span><strong>${money(val)}</strong></div>${D.appr ? `<div class="kpi full" style="grid-column:1/-1"><span>🔄 قطع عند زبونات على الاختيار (مش محسوبة في الموجود)</span><strong>${D.appr}</strong></div>` : ''}`;
   $('#sChips').innerHTML = ['الكل', 'قرّب يخلص', 'خلص'].map(c => `<button class="${c === sFilter ? 'on' : ''}" onclick="sFilter='${c}';renderStock()">${c === 'الكل' ? '📋' : c === 'خلص' ? '🚫' : '⚠️'} ${c}</button>`).join('');
   const q = $('#s_q').value.trim();
   const show = ms.filter(m => (!q || m.name.includes(q)) && (sFilter === 'الكل' || D.low.some(x => x.m.id === m.id && (sFilter === 'خلص' ? x.q <= 0 : x.q > 0))));
@@ -1060,6 +1116,7 @@ function renderCustomers() {
   else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || ''));
   $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.late ? '<span class="badge s-اتلغى">⏰ متأخرة</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
+    ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
     <div class="mn"><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>عليها</span><strong class="${k.due ? 'neg' : 'pos'}">${fmt(k.due)}</strong></div><div><span>آخر دفعة</span><strong style="font-size:12px">${k.lastPay ? dayLbl(k.lastPay) : '—'}</strong></div></div>
     <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📒 كشف الحساب</summary><div class="in">${ledger(c.id).reverse().map(x => `<div class="item"><div class="t"><b>${esc(x.t)}</b><small>${x.date ? dayLbl(x.date) : ''} · الرصيد ${fmt(x.bal)}</small></div><span class="v ${x.c ? 'pos' : ''}">${x.d ? '+' + fmt(x.d) : '−' + fmt(x.c)}</span>${x.photo ? `<button class="ib" onclick="location.href='${esc(x.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, ''))}'">🖼️</button>` : ''}${x.k === 'p' ? `<button class="ib del" onclick="arm(this,()=>{doOp('delete','collections','${x.id}');toast('🗑️ اتمسحت')})">🗑️</button>` : x.k === 'o' ? `<button class="ib" onclick="editOrder('${x.id}')">✏️</button>` : ''}</div>`).join('') || '<div class="empty">مفيش حركة</div>'}</div></details>
     <div class="acts">${c.phone ? `<button class="ib" onclick='wa(${JSON.stringify(c.phone)},"")'>💬 واتساب</button><button class="ib" onclick='call(${JSON.stringify(c.phone)})'>📞 اتصال</button>` : ''}
@@ -1287,6 +1344,7 @@ $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" 
 
 /* ===== البداية ===== */
 $('#m_sell').addEventListener('input', instHint);
+$('#o_status').addEventListener('click', () => setTimeout(cartTotals));
 $('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
 resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); resetPay(); $('#y_date').value = today();
 if (isApk) { $('#contactBtn').style.display = ''; $('#contactBtn2').style.display = ''; }
