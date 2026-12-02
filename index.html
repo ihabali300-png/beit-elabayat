@@ -599,7 +599,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 25;
+const APP_V = 26;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1216,6 +1216,7 @@ function saveAdjust() {
 }
 
 /* ===== 👩 الزبونات ===== */
+const openCust = new Set();
 let CF = { id: null }, cFilter = 'الكل', cAreaF = 'كل المناطق';
 function setCF(f) { cFilter = f; renderCustomers(); }
 function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_addr', '#c_note', '#c_old'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
@@ -1283,8 +1284,9 @@ function renderCustomers() {
   else if (cFilter === 'متأخرة') L = L.filter(c => K(c.id).late).sort((a, b) => (K(a.id).lastPay || K(a.id).last).localeCompare(K(b.id).lastPay || K(b.id).last));
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
-  else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || ''));
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<div class="oc"><div class="top"><b>${esc(c.name)}<small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</small></b>${k.late ? '<span class="badge s-اتلغى">⏰ متأخرة</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</div>
+  else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || '') || a.name.localeCompare(b.name, 'ar'));
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+    <div class="its">${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📱 ${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</div>
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
     ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
     ${oldOrder(c.id) ? `<div class="its">📜 اشترت قبل كده: ${oldOrder(c.id).items.map(i => esc(i.n)).join('، ')}</div>` : ''}
@@ -1294,7 +1296,7 @@ function renderCustomers() {
       ${k.due ? `<button class="ib go" onclick="openPay('${c.id}')">💵 استلام دفعة</button>` : ''}
       ${c.phone && (k.due || k.n) ? `<button class="ib" onclick="remindDue('${c.id}')">💬 كشف الحساب</button>` : ''}
       <button class="ib" onclick="newOrder();$('#o_name').value=${esc(JSON.stringify(c.name))};custFill()">🛒 طلب</button>
-      <button class="ib" onclick="editCustomer('${c.id}')">✏️</button><button class="ib del" onclick="arm(this,()=>delCustomer('${c.id}'))">🗑️</button></div></div>`; }).join('')
+      <button class="ib" onclick="editCustomer('${c.id}')">✏️</button><button class="ib del" onclick="arm(this,()=>delCustomer('${c.id}'))">🗑️</button></div></div></details>`; }).join('')
     || '<div class="empty">📭 مفيش زبونات هنا — بتتضاف لوحدها مع أول طلب</div>';
 }
 
