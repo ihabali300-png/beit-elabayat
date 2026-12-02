@@ -518,6 +518,12 @@ main{padding-top:10px}
     <div class="card" style="border-color:var(--selb)"><b style="color:var(--acc)">📜 الدفتر القديم</b>
       <div class="hint" style="margin-top:4px">هنا بتنقلي اللي في الدفاتر <b>قبل ما تبدئي التطبيق</b>: الفلوس اللي عند كل زبونة، واللي عليكي للموردين، والبضاعة الموجودة.<br>كل ده مش بيدخل في مبيعات ولا تقارير الشهر — بيظهر بس في حسابات الناس.<br>📅 من <b id="oldStart"></b>: كل حاجة جديدة تتسجل من «طلب جديد» و«استلام دفعة».</div></div>
     <div class="kpis" id="oldKpis"></div>
+    <details class="cur form" id="mlForm"><summary>📋 إضافة زبونات كتير مرة واحدة</summary><div class="in">
+      <div class="hint">الصقي الأسامي، كل زبونة في سطر: <b>الاسم - المنطقة - الرقم</b>. لو مفيش رقم اكتبي «بدون رقم».</div>
+      <textarea id="ml_txt" style="min-height:140px;margin-top:6px" placeholder="مثال: أم محمد - العوضلاب - 01000000000" oninput="bulkPreview()"></textarea>
+      <div id="ml_prev"></div>
+      <button class="btn" onclick="bulkAdd()">➕ ضيفي الكل</button>
+    </div></details>
     <details class="cur form" id="bForm"><summary id="bFormT">👩 زبونة من الدفتر</summary><div class="in">
       <div class="grid">
         <div class="full"><label>👩 الاسم</label><input id="b_name" list="custList" placeholder="اكتبي الاسم أو اختاري" oninput="oldFill()"></div>
@@ -593,7 +599,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 24;
+const APP_V = 25;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1321,12 +1327,34 @@ function saveOld() {
   else if (oo) doOp('delete', 'orders', oo.id);
   toast('✅ ' + name + ' — ' + money(amt)); resetOld(); $('#b_name').focus();
 }
+/* 📋 إضافة بالجملة */
+const toEn = t => String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function parseBulk(txt) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const e = toEn(l), ph = (e.match(/01[0125]\d{8}/) || [])[0] || '';
+    const parts = e.replace(/\d{6,}/g, '').split(/\s*[-–—]\s*/).map(x => x.trim()).filter(Boolean);
+    const name = (parts[0] || '').replace(/\s+/g, ' ').trim(), rest = parts.slice(1);
+    const area = areas().find(a => rest.some(p => p.includes(a))) || (rest[0] && !/رقم|متاح/.test(rest[0]) ? rest[0].replace(/[.،]$/, '') : '');
+    return { name, phone: ph, area, dup: st.customers.some(c => c.name.replace(/\s+/g, ' ') === name) };
+  }).filter(x => x.name);
+}
+function bulkPreview() {
+  const L = parseBulk($('#ml_txt').value), n = L.filter(x => !x.dup).length;
+  $('#ml_prev').innerHTML = L.length ? `<div class="stockhint">✅ <b>${n}</b> زبونة جديدة${L.length - n ? ` · ⚠️ ${L.length - n} متسجلين قبل كده (مش هيتكرروا)` : ''}</div><div class="cart" style="max-height:220px;overflow:auto">${L.map(x => `<div class="item" style="${x.dup ? 'opacity:.45' : ''}"><div class="t"><b>${esc(x.name)}</b><small>${x.area ? '📍 ' + esc(x.area) : '❓ من غير منطقة'} · ${x.phone ? '📱 ' + x.phone : 'بدون رقم'}</small></div></div>`).join('')}</div>` : '';
+}
+function bulkAdd() {
+  const L = parseBulk($('#ml_txt').value).filter(x => !x.dup); if (!L.length) return toast('⚠️ مفيش أسامي جديدة');
+  L.forEach(x => { if (x.area && !areas().includes(x.area)) { cfg.areas = [...list(cfg.areas), x.area].join('، '); } });
+  LS.set('ba_cfg', cfg);
+  L.forEach(x => doOp('add', 'customers', { id: uid(), name: x.name, phone: x.phone, address: '', area: x.area, oldBal: 0, note: '', created: today() }));
+  toast(`✅ اتضافت ${L.length} زبونة`); $('#ml_txt').value = ''; bulkPreview(); $('#mlForm').open = false;
+}
 function editOld(id) { const c = st.customers.find(x => x.id === id); openForm('#bForm'); $('#b_name').value = c.name; oldFill(); $('#bFormT').textContent = '✏️ ' + c.name; }
 function saveSupOld(id, inp) { doOp('update', 'suppliers', { id, oldBal: num(inp.value) }); toast('✅ اتحفظ'); }
 function renderOld() {
   if (!cfg.startDate) { cfg.startDate = today(); LS.set('ba_cfg', cfg); }
   $('#oldStart').textContent = dayLbl(cfg.startDate) + ' (' + cfg.startDate + ')';
-  const L = st.customers.filter(c => num(c.oldBal) || oldOrder(c.id)), tot = L.reduce((a, c) => a + num(c.oldBal), 0), left = L.reduce((a, c) => a + (D.cust[c.id] ? D.cust[c.id].due : 0), 0);
+  const L = st.customers.filter(c => num(c.oldBal) || oldOrder(c.id) || String(c.created) <= (cfg.startDate || today()) && !st.orders.some(o => o.custId === c.id && o.status !== OLD)), tot = L.reduce((a, c) => a + num(c.oldBal), 0), left = L.reduce((a, c) => a + (D.cust[c.id] ? D.cust[c.id].due : 0), 0);
   const sup = st.suppliers.reduce((a, x) => a + num(x.oldBal), 0);
   $('#oldKpis').innerHTML = `<div class="kpi"><span>👩 زبونات من الدفتر</span><strong>${L.length}</strong></div><div class="kpi"><span>📜 إجمالي الدفتر</span><strong>${money(tot)}</strong></div>
     <div class="kpi ${left ? 'neg' : ''}"><span>💳 لسه عندهم دلوقتي</span><strong>${money(left)}</strong></div><div class="kpi"><span>🚚 عليكي للموردين</span><strong>${money(sup)}</strong></div>`;
