@@ -616,7 +616,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 37;
+const APP_V = 38;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1312,7 +1312,7 @@ function renderGroupRes() {
 function closeGroup() { if (!GP) return; const b = $('#grp-' + GP.id); GP = null; if (b) b.innerHTML = ''; }
 // أي لمسة بره المربع بتقفله
 document.addEventListener('click', e => { if (GP && !e.target.closest('#grp-' + GP.id) && !e.target.closest('.grpb')) closeGroup(); }, true);
-function setRef(kid, rid) { const k = st.customers.find(x => x.id === kid); if (!k) return; doOp('update', 'customers', { id: kid, note: withRef(noteText(k), rid) }); toast(rid ? '👥 اتضافت ' + k.name : '✖ اتشالت ' + k.name); }
+function setRef(kid, rid) { const k = st.customers.find(x => x.id === kid); if (!k) return; if (rid && GP) GP.q = ''; doOp('update', 'customers', { id: kid, note: withRef(noteText(k), rid) }); toast(rid ? '👥 اتضافت ' + k.name : '✖ اتشالت ' + k.name); if (rid && GP) setTimeout(() => { const i = $('#grpq'); if (i) { i.value = ''; i.focus(); } }, 50); }
 function openCustCard(id) {
   const c = st.customers.find(x => x.id === id); if (!c) return;
   cAreaF = 'كل المناطق'; cFilter = 'الكل'; $('#c_q').value = c.name; openCust.add(id); go('customers');
