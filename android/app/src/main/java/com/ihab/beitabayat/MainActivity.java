@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private static final String[] FILES = {"index.html", "manifest.json", "version.json"};
     private WebViewAssetLoader loader;
     private volatile boolean checking = false;
+    private volatile String pendingOpen = null;
     private static final int PICK_CONTACT = 41, PICK_FILE = 42, CAM_PERM = 43;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
@@ -53,6 +54,12 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { sendContact(null, null); }
             });
         }
+        @JavascriptInterface public void setLateList(String json) {
+            LateReceiver.schedule(MainActivity.this, json);
+            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 44));
+        }
+        @JavascriptInterface public String openTarget() { String t = pendingOpen; pendingOpen = null; return t == null ? "" : t; }
         @JavascriptInterface public void checkUpdate() { updateInBackground(); }
         @JavascriptInterface public int localVersion() { return localV(); }
         @JavascriptInterface public void setBars(String hex, boolean light) {
@@ -74,6 +81,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        pendingOpen = getIntent() != null ? getIntent().getStringExtra("open") : null;
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -124,6 +132,12 @@ public class MainActivity extends Activity {
         });
         if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
         updateInBackground();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String t = i.getStringExtra("open");
+        if (t != null && web != null) web.evaluateJavascript("window.openFromNotif && openFromNotif('" + t.replaceAll("[^a-z]", "") + "')", null);
     }
 
     @Override protected void onResume() { super.onResume(); updateInBackground(); }

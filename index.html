@@ -214,6 +214,8 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   input,select,textarea{font-size:15px;padding:9px 10px}
   .acts .ib{padding:7px 8px}
 }
+.collectCard{width:100%;display:flex;align-items:center;gap:10px;border:1.5px solid #ef444488;background:#ef44441a;color:var(--txt);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-family:inherit;text-align:start}
+.collectCard>b{font-size:24px}.collectCard>span{flex:1}.collectCard>span>span{display:block;font-weight:800;font-size:14.5px;color:var(--red)}.collectCard small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.collectCard>i{font-style:normal;font-size:22px;color:var(--mut)}
 .books{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 12px}
 .bk{display:flex;align-items:center;gap:8px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);border-radius:14px;padding:10px;font-family:inherit;text-align:start}
 .bk b{font-size:26px}.bk span{font-weight:800;font-size:14px;line-height:1.3}.bk small{display:block;font-size:11px;color:var(--mut);font-weight:700}
@@ -291,6 +293,7 @@ main{padding-top:10px}
       <button onclick="go('log')"><span class="ic" data-ic="history"></span>السجل</button>
     </div>
     <button class="newo" onclick="newOrder()"><span data-ic="plus"></span>طلب جديد</button>
+    <button class="collectCard" id="collectCard" onclick="go('collect')" style="display:none"><b>⏰</b><span><span id="ccT"></span><small id="ccS"></small></span><i>‹</i></button>
     <div class="books">
       <button class="bk old" onclick="go('old')"><b>📜</b><span>الدفتر القديم<small id="bkOld">قبل ما تبدئي</small></span></button>
       <button class="bk new" onclick="newBook()"><b>📒</b><span>الدفتر الجديد<small id="bkNew">من النهارده</small></span></button>
@@ -526,6 +529,15 @@ main{padding-top:10px}
     <div id="logList"></div>
   </section>
 
+  <!-- ⏰ قايمة التحصيل -->
+  <section class="tab" id="t-collect">
+    <div class="card" style="border-color:#ef444488"><b style="color:var(--red)">⏰ قايمة التحصيل</b>
+      <div class="hint" style="margin-top:4px">الزبونات اللي عليهم فلوس وعدّى <b id="colDays"></b> يوم أو أكتر من آخر دفعة. بتتحدث لوحدها، وبيجيلك تنبيه على الموبايل كل يوم الساعة 11 الصبح.</div></div>
+    <div class="kpis" id="colKpis"></div>
+    <div class="chips" id="colChips"></div>
+    <div id="colList"></div>
+  </section>
+
   <!-- 📜 الدفتر القديم -->
   <section class="tab" id="t-old">
     <div class="card" style="border-color:var(--selb)"><b style="color:var(--acc)">📜 الدفتر القديم</b>
@@ -616,7 +628,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 38;
+const APP_V = 39;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -772,7 +784,7 @@ function go(t, pop) {
 function renderAll() { compute(); renderHeader(); $('#custList').innerHTML = st.customers.map(c => `<option value="${esc(c.name)}">`).join(''); renderTab(cur); if (cur !== 'home') renderHome(); }
 function renderTab(t) {
   compute();
-  ({ old: renderOld, home: renderHome, orders: renderOrders, models: renderModels, stock: renderStock, customers: renderCustomers, suppliers: renderSuppliers, expenses: renderExpenses, reports: renderReports, log: renderLog })[t]?.();
+  ({ collect: renderCollect, old: renderOld, home: renderHome, orders: renderOrders, models: renderModels, stock: renderStock, customers: renderCustomers, suppliers: renderSuppliers, expenses: renderExpenses, reports: renderReports, log: renderLog })[t]?.();
 }
 function renderHeader() {
   $('#shopName').textContent = cfg.shop; document.title = cfg.shop;
@@ -860,6 +872,30 @@ function newBook() {
   go('log'); const b = [...$$('#fb-log .chips button')].find(x => x.textContent.includes('فترة'));
   if (b) { setRange('log', '📅 فترة', b); const d = $('#fd-log input'); d.value = cfg.startDate || today(); F.log.from = d.value; renderLog(); }
 }
+/* ===== ⏰ قايمة التحصيل ===== */
+let colSort = 'الأقدم';
+function lateList() {
+  return st.customers.filter(c => D.cust[c.id] && D.cust[c.id].late).map(c => {
+    const k = D.cust[c.id], ref = k.lastPay || k.last || cfg.startDate || today();
+    return { c, k, ref, days: Math.round((new Date(today()) - new Date(ref)) / 864e5) };
+  });
+}
+function renderCollect() {
+  const L = lateList(), tot = L.reduce((a, x) => a + x.k.due, 0);
+  $('#colDays').textContent = num(cfg.dueDays) || 30;
+  $('#colKpis').innerHTML = `<div class="kpi neg"><span>👩 عدد الزبونات</span><strong>${L.length}</strong></div><div class="kpi neg"><span>💳 الإجمالي</span><strong>${money(tot)}</strong></div>`;
+  $('#colChips').innerHTML = ['الأقدم', 'الأكبر مبلغ', 'حسب المنطقة'].map(x => `<button class="${x === colSort ? 'on' : ''}" onclick="colSort='${x}';renderCollect()">${x}</button>`).join('');
+  L.sort((a, b) => colSort === 'الأكبر مبلغ' ? b.k.due - a.k.due : colSort === 'حسب المنطقة' ? (a.c.area || '').localeCompare(b.c.area || '', 'ar') || b.days - a.days : b.days - a.days);
+  const rem = cfg.reminded || {};
+  $('#colList').innerHTML = L.map(x => `<div class="oc" style="border-color:#ef444466"><div class="top"><b>${esc(x.c.name)}<small>${x.c.area ? '📍 ' + esc(x.c.area) + ' · ' : ''}⏰ من ${x.days} يوم${x.k.lastPay ? ' · آخر دفعة ' + dayLbl(x.k.lastPay) : ' · مدفعتش من ساعتها'}${rem[x.c.id] ? ' · 📤 فكّرتيها ' + dayLbl(rem[x.c.id]) : ''}</small></b><span class="badge s-مرتجع">💳 ${fmt(x.k.due)}</span></div>
+    <div class="acts">${x.c.phone ? `<button class="ib" onclick="remindDue('${x.c.id}');markReminded('${x.c.id}')">📤 فكّريها</button><button class='ib' onclick='call(${JSON.stringify(x.c.phone)})'>📞</button>` : '<span class="hint">من غير رقم</span>'}
+      <button class="ib go" onclick="openPay('${x.c.id}')">💵 استلام دفعة</button><button class="ib" onclick="openCustCard('${x.c.id}')">👩 الكارت</button></div></div>`).join('') || '<div class="alrt ok"><b>✨</b><div><span>مفيش حد متأخر</span><small>كل الزبونات دافعين في ميعادهم</small></div></div>';
+}
+function markReminded(id) { cfg.reminded = Object.assign({}, cfg.reminded, { [id]: today() }); LS.set('ba_cfg', cfg); setTimeout(renderCollect, 300); }
+function syncLateNotif() {   // بيبعت القايمة للتطبيق علشان التنبيه اليومي
+  try { if (isLocalApk && BeitApp.setLateList) BeitApp.setLateList(JSON.stringify(lateList().map(x => ({ n: x.c.name, due: Math.round(x.k.due) })))); } catch (e) {}
+}
+window.openFromNotif = t => { if (t === 'collect') go('collect'); };
 function renderHome() {
   if (!cfg.startDate) { cfg.startDate = today(); LS.set('ba_cfg', cfg); }
   $('#bkOld').textContent = 'أرصدة قبل ' + dayLbl(cfg.startDate); $('#bkNew').textContent = 'كل حاجة من ' + dayLbl(cfg.startDate);
@@ -874,6 +910,9 @@ function renderHome() {
   const due = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
   const coll = st.collections.filter(p => String(p.date).slice(0, 7) === m).reduce((a, p) => a + num(p.amount), 0) + mo.reduce((a, o) => a + num(o.paid), 0);
   const lateC = st.customers.filter(c => D.cust[c.id] && D.cust[c.id].late);
+  $('#collectCard').style.display = lateC.length ? '' : 'none';
+  $('#ccT').textContent = `قايمة التحصيل: ${lateC.length} زبونة متأخرة`; $('#ccS').textContent = `عدّى عليهم شهر من غير دفعة · الإجمالي ${money(lateC.reduce((a, c) => a + D.cust[c.id].due, 0))}`;
+  syncLateNotif();
   $('#homeKpis').innerHTML = `
     <div class="kpi big ${net < 0 ? 'neg' : ''}"><span>💰 المكسب الصافي الشهر ده</span><strong>${money(net)}</strong></div>
     <div class="kpi"><span>🛍️ مبيعات الشهر</span><strong>${money(sales)}</strong></div>
@@ -892,7 +931,7 @@ function renderHome() {
   if (low.length) A.push(`<div class="alrt warn"><b>⚠️</b><div><span>${low.length} صنف قرّب يخلص</span><small>${low.slice(0, 4).map(x => esc(x.m.name) + ' ' + vlbl(x.c, x.s) + ' (' + x.q + ')').join('، ')}</small></div><button class="ib" onclick="go('stock')">شوفي</button></div>`);
   const ap = st.orders.filter(o => o.status === APPR);
   if (ap.length) A.push(`<div class="alrt warn"><b>🔄</b><div><span>${D.appr} قطعة عند ${ap.length} زبونة على الاختيار</span><small>${ap.slice(0, 4).map(o => esc(o.custName) + ' (' + dayLbl(o.date) + ')').join('، ')}</small></div><button class="ib" onclick="go('orders');setOSt('على الاختيار')">شوفي</button></div>`);
-  if (lateC.length) A.push(`<div class="alrt bad"><b>⏰</b><div><span>${lateC.length} زبونة عدّى عليها شهر من غير دفعة</span><small>${lateC.slice(0, 4).map(c => esc(c.name) + ' (' + fmt(D.cust[c.id].due) + ')').join('، ')}</small></div><button class="ib" onclick="go('customers');setCF('متأخرة')">شوفي</button></div>`);
+  if (lateC.length) A.push(`<div class="alrt bad"><b>⏰</b><div><span>${lateC.length} زبونة عدّى عليها شهر من غير دفعة</span><small>${lateC.slice(0, 4).map(c => esc(c.name) + ' (' + fmt(D.cust[c.id].due) + ')').join('، ')}</small></div><button class="ib" onclick="go('collect')">شوفي</button></div>`);
   const debt = Object.entries(D.cust).filter(([, c]) => c.due > 0).length;
   if (debt) A.push(`<div class="alrt warn"><b>💳</b><div><span>${debt} زبونة عليهم فلوس</span><small>الإجمالي ${money(due)}</small></div><button class="ib" onclick="go('customers');setCF('عليها فلوس')">شوفي</button></div>`);
   $('#alerts').innerHTML = A.length ? '<div class="hint" style="font-weight:800;margin-bottom:6px">🔔 التنبيهات</div>' + A.join('') : '<div class="alrt ok"><b>✨</b><div><span>كله تمام</span><small>مفيش تنبيهات دلوقتي</small></div></div>';
@@ -1689,6 +1728,7 @@ $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', `<svg class="i" 
 
 /* ===== البداية ===== */
 if (history.state && history.state.t) history.replaceState(null, '');
+setTimeout(() => { try { if (isLocalApk && BeitApp.openTarget && BeitApp.openTarget() === 'collect') go('collect'); } catch (e) {} }, 300);
 addEventListener('popstate', e => {
   if ($('#wheel').classList.contains('on')) { closeWheel(); history.pushState(e.state || { t: cur }, ''); return; }   // ◁ يقفل العجلة الأول
   go((e.state && e.state.t) || 'home', true);
