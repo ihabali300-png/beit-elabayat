@@ -423,8 +423,8 @@ main{padding-top:10px}
     <details class="cur form" id="cForm"><summary id="cFormT">➕ زبونة جديدة</summary><div class="in">
       <div class="grid">
         <div class="full"><label>👩 الاسم</label><div style="display:flex;gap:6px"><input id="c_name"><button class="ib" id="contactBtn2" style="display:none" onclick="pickContact('c')">📇</button></div></div>
-        <div><label>📱 الموبايل</label><input id="c_phone" inputmode="tel" dir="ltr"></div>
-        <div><label>📱 رقم إضافي</label><input id="c_phone2" inputmode="tel" dir="ltr" placeholder="اختياري"></div>
+        <div class="full"><label>📱 الموبايل</label><input id="c_phone" inputmode="tel" dir="ltr"></div>
+        <div class="full"><label>📱 رقم إضافي</label><input id="c_phone2" inputmode="tel" dir="ltr" placeholder="اختياري"></div>
         <div><label>🏠 العنوان</label><input id="c_addr"></div>
         <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="c_area"></div>
           <div class="addarea" id="c_areaAdd"><input id="c_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('c')">✓ ضيفي</button></div></div>
@@ -604,7 +604,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 29;
+const APP_V = 30;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1292,7 +1292,7 @@ function renderCustomers() {
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || '') || a.name.localeCompare(b.name, 'ar'));
   $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
-    <div class="its">${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📱 ${esc(c.phone || 'من غير رقم')} ${c.address ? '· ' + esc(c.address) : ''}</div>
+    <div class="its">${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${c.address ? '🏠 ' + esc(c.address) : ''}</div>${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
     ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
     ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
     ${oldOrder(c.id) ? `<div class="its">📜 اشترت قبل كده: ${oldOrder(c.id).items.map(i => esc(i.n)).join('، ')}</div>` : ''}
