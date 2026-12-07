@@ -606,7 +606,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 32;
+const APP_V = 33;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -737,7 +737,7 @@ function compute() {
   st.models.filter(m => m.active !== false && m.active !== 'FALSE').forEach(m => opts(m, 'colors').forEach(c => opts(m, 'sizes').forEach(s => {
     const q = stock[vkey(m.id, c, s)] || 0; if (q <= num(m.minQty)) low.push({ m, c, s, q });
   })));
-  D = { stock, mQty, sold, cust, sup, low, oDue, appr };
+  D = { stock, mQty, sold, cust, sup, low, oDue, appr, buyRank: null };
 }
 const qtyOf = (m, c, s) => D.stock[vkey(m, c, s)] || 0;
 const model = id => st.models.find(m => m.id === id);
@@ -1246,6 +1246,27 @@ const refName = c => { const r = st.customers.find(x => x.id === refOf(c)); retu
 const withRef = (note, rid) => (rid ? '[ref:' + rid + '] ' : '') + String(note || '').replace(REF_RE, ' ').trim();
 const refIdByName = n => { n = String(n || '').trim(); const r = n && st.customers.find(x => x.name === n); return r ? r.id : ''; };
 const kidsOf = id => st.customers.filter(x => refOf(x) === id);
+/* ⭐ تقييم الزبونة: التزامها في السداد (60%) + حجم مشترياتها (40%) */
+function rateOf(c) {
+  const k = D.cust[c.id] || {}, oo = st.orders.find(o => o.custId === c.id && o.status === OLD);
+  const bought = num(k.spent) + (oo ? num(oo.total) : num(c.oldBal));
+  if (!bought && !num(c.oldBal)) return null;   // لسه مالهاش حركة
+  // السداد: كام يوم عدّى من آخر دفعة مقارنة بميعاد القسط
+  let pay = 5;
+  if (k.due > 0) {
+    const ref = k.lastPay || k.last || cfg.startDate || today(), days = (new Date(today()) - new Date(ref)) / 864e5, lim = num(cfg.dueDays) || 30;
+    pay = days <= lim ? 5 : days <= lim * 1.5 ? 4 : days <= lim * 2 ? 3 : days <= lim * 3 ? 2 : 1;
+  }
+  // المشتريات: ترتيبها وسط باقي الزبونات
+  if (!D.buyRank) {
+    const arr = st.customers.map(x => { const kk = D.cust[x.id] || {}, o2 = st.orders.find(o => o.custId === x.id && o.status === OLD); return num(kk.spent) + (o2 ? num(o2.total) : num(x.oldBal)); }).filter(v => v > 0).sort((a, b) => a - b);
+    D.buyRank = v => { if (!arr.length || !v) return 1; let i = 0; while (i < arr.length && arr[i] <= v) i++; return 1 + Math.round(4 * i / arr.length); };
+  }
+  const buy = D.buyRank(bought), all = Math.round((pay * .6 + buy * .4) * 2) / 2;
+  return { all, pay, buy };
+}
+const starColor = r => r >= 4.5 ? '#facc15' : r >= 3.5 ? '#a3e635' : r >= 2.5 ? '#fb923c' : '#f87171';
+
 /* 🎨 كل مجموعة (الزبونة واللي جابتهم) ليها لون خفيف واحد */
 function groupRoot(c) { let r = c, seen = new Set(); while (refOf(r) && !seen.has(r.id)) { seen.add(r.id); const p = st.customers.find(x => x.id === refOf(r)); if (!p) break; r = p; } return r; }
 function groupStyle(c) {
@@ -1305,19 +1326,21 @@ function renderCustomers() {
   const cs = st.customers, tot = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
   const lateN = Object.values(D.cust).filter(k => k.late).length;
   $('#custKpis').innerHTML = `<div class="kpi"><span>👩 عدد الزبونات</span><strong>${cs.length}</strong></div><div class="kpi ${tot ? 'neg' : ''}"><span>💳 فلوس عندهم</span><strong>${money(tot)}</strong></div>`;
-  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'متأخرة', 'جايبة زبونات', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f === 'متأخرة' ? '⏰ ' : ''}${f}${f === 'متأخرة' && lateN ? ' (' + lateN + ')' : ''}</button>`).join('');
+  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'متأخرة', 'جايبة زبونات', '⭐ الأعلى تقييم', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f === 'متأخرة' ? '⏰ ' : ''}${f}${f === 'متأخرة' && lateN ? ' (' + lateN + ')' : ''}</button>`).join('');
   const AR = areas(), noA = cs.filter(c => !c.area).length;
   $('#cArea').innerHTML = ['كل المناطق', ...AR, ...(noA ? ['من غير منطقة'] : [])].map(a => { const n = a === 'كل المناطق' ? cs.length : a === 'من غير منطقة' ? noA : cs.filter(c => c.area === a).length; return `<button class="${a === cAreaF ? 'on' : ''}" data-v="${esc(a)}" onclick="cAreaF=this.dataset.v;renderCustomers()">📍 ${esc(a)} (${n})</button>`; }).join('');
   const q = $('#c_q').value.trim(), K = id => D.cust[id] || { n: 0, spent: 0, due: 0, last: '' };
   let L = cs.filter(c => (cAreaF === 'كل المناطق' || (cAreaF === 'من غير منطقة' ? !c.area : c.area === cAreaF)) && (!q || (c.name + ' ' + c.phone + ' ' + c.address + ' ' + (c.area || '')).includes(q)));
   if (cFilter === 'عليها فلوس') L = L.filter(c => K(c.id).due > 0).sort((a, b) => K(b.id).due - K(a.id).due);
   else if (cFilter === 'متأخرة') L = L.filter(c => K(c.id).late).sort((a, b) => (K(a.id).lastPay || K(a.id).last).localeCompare(K(b.id).lastPay || K(b.id).last));
+  else if (cFilter === '⭐ الأعلى تقييم') L = L.filter(c => rateOf(c)).sort((a, b) => rateOf(b).all - rateOf(a).all);
   else if (cFilter === 'جايبة زبونات') L = L.filter(c => kidsOf(c.id).length).sort((a, b) => kidsOf(b.id).length - kidsOf(a.id).length);
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => { const ra = groupRoot(a), rb = groupRoot(b); return ra.name.localeCompare(rb.name, 'ar') || (ra.id === rb.id ? (a === ra ? -1 : b === rb ? 1 : 0) : 0) || a.name.localeCompare(b.name, 'ar'); });   // المجموعة جنب بعض
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${(() => { const r = rateOf(c); return r ? `<span class="badge" style="background:none;border:1px solid ${starColor(r.all)};color:${starColor(r.all)}">⭐ ${r.all}</span>` : ''; })()}${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
     ${c.area || c.address ? `<div class="its">${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
+    ${(() => { const r = rateOf(c); return r ? `<div class="its">⭐ التقييم <b style="color:${starColor(r.all)}">${r.all} من 5</b><br>💳 الالتزام في السداد <span style="color:#facc15">${'★'.repeat(r.pay)}${'☆'.repeat(5 - r.pay)}</span><br>🛍️ حجم المشتريات <span style="color:#facc15"> ${'★'.repeat(r.buy)}${'☆'.repeat(5 - r.buy)}</span></div>` : '<div class="its">⭐ لسه مالهاش تقييم</div>'; })()}
     ${noteText(c) ? `<div class="its">📝 ${esc(noteText(c))}</div>` : ''}
     ${refOf(c) && refName(c) ? `<div class="its">👥 من طرف: <b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
     ${(() => { const k = kidsOf(c.id); return k.length ? `<div class="its">👥 جابت ${k.length}: ${k.map(x => `<b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${x.id}')">${esc(x.name)}</b>`).join('، ')}</div>` : ''; })()}
