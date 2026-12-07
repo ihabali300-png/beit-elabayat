@@ -616,7 +616,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 36;
+const APP_V = 37;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1298,7 +1298,7 @@ function renderGroup() {
   box.innerHTML = `<div class="stl"><label id="grpT"></label><div id="grpKids"></div>
     <input id="grpq" placeholder="🔍 دوّري على زبونة وضيفيها…" style="margin-top:8px" oninput="GP.q=this.value;renderGroupRes()">
     <div id="grpRes"></div>
-    <button class="btn sec nxt" onclick="GP=null;$('#grp-${c.id}').innerHTML=''">✓ خلصت</button></div>`;
+    <div class="btnrow"><button class="btn nxt" onclick="closeGroup()">✓ خلصت</button><button class="btn sec nxt" onclick="closeGroup()">✖ إلغاء</button></div></div>`;
   $('#grpq').value = GP.q; renderGroupRes();
 }
 function renderGroupRes() {
@@ -1309,6 +1309,9 @@ function renderGroupRes() {
   const res = q ? st.customers.filter(x => x.id !== c.id && !anc.has(x.id) && (x.name + ' ' + (x.phone || '')).includes(q)).slice(0, 10) : [];
   $('#grpRes').innerHTML = res.map(x => { const inG = refOf(x) === c.id, other = refOf(x) && !inG ? refName(x) : ''; return `<div class="item"><div class="t"><b>${esc(x.name)}</b><small>${x.area ? '📍 ' + esc(x.area) : ''}${other ? ' · 👥 من طرف ' + esc(other) : ''}</small></div>${inG ? '<span class="pos">✓ في المجموعة</span>' : `<button class="ib go" onclick="setRef('${x.id}','${c.id}')">➕ ضيفي</button>`}</div>`; }).join('') + (q && !res.length ? '<div class="hint">مفيش زبونة بالاسم ده</div>' : '');
 }
+function closeGroup() { if (!GP) return; const b = $('#grp-' + GP.id); GP = null; if (b) b.innerHTML = ''; }
+// أي لمسة بره المربع بتقفله
+document.addEventListener('click', e => { if (GP && !e.target.closest('#grp-' + GP.id) && !e.target.closest('.grpb')) closeGroup(); }, true);
 function setRef(kid, rid) { const k = st.customers.find(x => x.id === kid); if (!k) return; doOp('update', 'customers', { id: kid, note: withRef(noteText(k), rid) }); toast(rid ? '👥 اتضافت ' + k.name : '✖ اتشالت ' + k.name); }
 function openCustCard(id) {
   const c = st.customers.find(x => x.id === id); if (!c) return;
