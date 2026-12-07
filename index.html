@@ -223,8 +223,8 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_area,#c_area,#b_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_area button,#c_area button,#b_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#o_area,#c_area,#b_area,#ml_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_area button,#c_area button,#b_area button,#ml_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bForm .grid>*{min-width:0}#bForm input{min-width:0}
 #m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
@@ -520,8 +520,11 @@ main{padding-top:10px}
       <div class="hint" style="margin-top:4px">هنا بتنقلي اللي في الدفاتر <b>قبل ما تبدئي التطبيق</b>: الفلوس اللي عند كل زبونة، واللي عليكي للموردين، والبضاعة الموجودة.<br>كل ده مش بيدخل في مبيعات ولا تقارير الشهر — بيظهر بس في حسابات الناس.<br>📅 من <b id="oldStart"></b>: كل حاجة جديدة تتسجل من «طلب جديد» و«استلام دفعة».</div></div>
     <div class="kpis" id="oldKpis"></div>
     <details class="cur form" id="mlForm"><summary>📋 إضافة زبونات كتير مرة واحدة</summary><div class="in">
-      <div class="hint">الصقي الأسامي، كل زبونة في سطر: <b>الاسم - المنطقة - الرقم</b>. لو مفيش رقم اكتبي «بدون رقم».</div>
-      <textarea id="ml_txt" style="min-height:140px;margin-top:6px" placeholder="مثال: أم محمد - العوضلاب - 01000000000" oninput="bulkPreview()"></textarea>
+      <label>📍 1. اختاري المنطقة (هتتحط لكل الأسامي)</label>
+      <div class="chipsel" id="ml_area"></div>
+      <div class="addarea" id="ml_areaAdd"><input id="ml_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('ml');bulkPreview()">✓ ضيفي</button></div>
+      <label style="margin-top:6px">✍️ 2. الصقي الأسامي، كل زبونة في سطر: <b>الاسم - الرقم</b></label>
+      <textarea id="ml_txt" style="min-height:140px;margin-top:6px" placeholder="مثال:&#10;أم محمد - 01000000000&#10;سارة علي - بدون رقم" oninput="bulkPreview()"></textarea>
       <div id="ml_prev"></div>
       <button class="btn" onclick="bulkAdd()">➕ ضيفي الكل</button>
     </div></details>
@@ -600,7 +603,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 27;
+const APP_V = 28;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1312,7 +1315,7 @@ function oldItemAdd() {
   const n = $('#b_iname').value.trim(); if (!n) return toast('⚠️ اكتبي اسم القطعة');
   BF.items.push({ n, p: num($('#b_iprice').value), q: 1, d: $('#b_idate').value }); $('#b_iname').value = ''; $('#b_iprice').value = ''; renderOldItems();
 }
-function resetOld() { BF = { id: null, items: [] }; renderOldItems(); ['#b_name', '#b_phone', '#b_amt', '#b_note', '#b_iname', '#b_iprice', '#b_idate'].forEach(i => $(i).value = ''); areaChips('b', ''); $('#bFormT').textContent = '👩 زبونة من الدفتر'; }
+function resetOld() { if (!areaVal('ml')) areaChips('ml', ''); BF = { id: null, items: [] }; renderOldItems(); ['#b_name', '#b_phone', '#b_amt', '#b_note', '#b_iname', '#b_iprice', '#b_idate'].forEach(i => $(i).value = ''); areaChips('b', ''); $('#bFormT').textContent = '👩 زبونة من الدفتر'; }
 function oldFill() {
   const c = st.customers.find(x => x.name === $('#b_name').value.trim()); if (!c) { BF.id = null; return; }
   BF.id = c.id; const oo = oldOrder(c.id); BF.items = oo ? JSON.parse(JSON.stringify(oo.items || [])) : []; renderOldItems(); $('#b_phone').value = c.phone || ''; $('#b_amt').value = num(c.oldBal) || ''; areaChips('b', c.area || '');
@@ -1337,7 +1340,8 @@ function parseBulk(txt) {
     const e = toEn(l), ph = (e.match(/01[0125]\d{8}/) || [])[0] || '';
     const parts = e.replace(/\d{6,}/g, '').split(/\s*[-–—]\s*/).map(x => x.trim()).filter(Boolean);
     const name = (parts[0] || '').replace(/\s+/g, ' ').trim(), rest = parts.slice(1);
-    const area = areas().find(a => rest.some(p => p.includes(a))) || (rest[0] && !/رقم|متاح/.test(rest[0]) ? rest[0].replace(/[.،]$/, '') : '');
+    const def = $('#ml_area') ? areaVal('ml') : '';
+    const area = areas().find(a => rest.some(p => p.includes(a))) || def || (rest[0] && !/رقم|متاح/.test(rest[0]) ? rest[0].replace(/[.،]$/, '') : '');
     return { name, phone: ph, area, dup: st.customers.some(c => c.name.replace(/\s+/g, ' ') === name) };
   }).filter(x => x.name);
 }
@@ -1593,6 +1597,7 @@ addEventListener('popstate', e => {
 });
 $('#m_sell').addEventListener('input', instHint);
 $('#o_status').addEventListener('click', () => setTimeout(cartTotals));
+$('#ml_area').addEventListener('click', () => setTimeout(bulkPreview, 0));
 $('#oForm').addEventListener('toggle', () => { if ($('#oForm').open) renderPick(); });
 resetOrder(); resetModel(); resetExpense(); resetPurchase(); resetCustomer(); resetPay(); resetOld(); $('#y_date').value = today();
 if (isApk) { $('#contactBtn').style.display = ''; $('#contactBtn2').style.display = ''; }
