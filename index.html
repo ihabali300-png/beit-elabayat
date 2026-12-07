@@ -606,7 +606,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 31;
+const APP_V = 32;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1246,6 +1246,14 @@ const refName = c => { const r = st.customers.find(x => x.id === refOf(c)); retu
 const withRef = (note, rid) => (rid ? '[ref:' + rid + '] ' : '') + String(note || '').replace(REF_RE, ' ').trim();
 const refIdByName = n => { n = String(n || '').trim(); const r = n && st.customers.find(x => x.name === n); return r ? r.id : ''; };
 const kidsOf = id => st.customers.filter(x => refOf(x) === id);
+/* 🎨 كل مجموعة (الزبونة واللي جابتهم) ليها لون خفيف واحد */
+function groupRoot(c) { let r = c, seen = new Set(); while (refOf(r) && !seen.has(r.id)) { seen.add(r.id); const p = st.customers.find(x => x.id === refOf(r)); if (!p) break; r = p; } return r; }
+function groupStyle(c) {
+  const root = groupRoot(c); if (root === c && !kidsOf(c.id).length) return '';
+  let h = 0; for (const ch of root.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  h = (h * 137) % 360;
+  return `style="background:hsla(${h},70%,55%,.13);border-color:hsla(${h},70%,55%,.55);border-inline-start:5px solid hsl(${h},70%,55%)"`;
+}
 function openCustCard(id) {
   const c = st.customers.find(x => x.id === id); if (!c) return;
   cAreaF = 'كل المناطق'; cFilter = 'الكل'; $('#c_q').value = c.name; openCust.add(id); go('customers');
@@ -1307,8 +1315,8 @@ function renderCustomers() {
   else if (cFilter === 'جايبة زبونات') L = L.filter(c => kidsOf(c.id).length).sort((a, b) => kidsOf(b.id).length - kidsOf(a.id).length);
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
-  else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || '') || a.name.localeCompare(b.name, 'ar'));
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+  else L = L.sort((a, b) => { const ra = groupRoot(a), rb = groupRoot(b); return ra.name.localeCompare(rb.name, 'ar') || (ra.id === rb.id ? (a === ra ? -1 : b === rb ? 1 : 0) : 0) || a.name.localeCompare(b.name, 'ar'); });   // المجموعة جنب بعض
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
     ${c.area || c.address ? `<div class="its">${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
     ${noteText(c) ? `<div class="its">📝 ${esc(noteText(c))}</div>` : ''}
     ${refOf(c) && refName(c) ? `<div class="its">👥 من طرف: <b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
