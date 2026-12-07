@@ -44,7 +44,8 @@ details.cur>summary::after{content:'▾';margin-inline-start:auto;color:var(--mu
 details.cur[open]>summary::after{transform:rotate(180deg)}
 details.cur>.in{padding:0 14px 14px;animation:curtain .3s ease-out;transform-origin:top}
 details.cur.pp{margin-bottom:8px}details.cur.pp>summary{padding:11px 12px;font-size:14.5px}
-details.cur.pp>summary .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+details.cur.pp>summary .pn{flex:1;min-width:0;color:var(--txt);line-height:1.35}
+details.cur.pp>summary .badge{font-size:11px;padding:1px 6px}
 details.cur.pp>summary::after{margin-inline-start:6px}
 details.cur.form{border-color:var(--selb)}
 details.cur.form>summary{background:var(--sel);color:var(--acc)}
@@ -123,7 +124,15 @@ textarea{min-height:60px;resize:vertical}
 .badge{font-size:11.5px;padding:2px 9px;border-radius:20px;font-weight:800;white-space:nowrap}
 .s-جديد{background:#1e3a8a;color:#bfdbfe}.s-اتجهز{background:#4c1d95;color:#ddd6fe}.s-اتشحن{background:#78350f;color:#fde68a}
 .s-اتسلّم{background:#14532d;color:#bbf7d0}.s-مرتجع{background:#7c2d12;color:#fed7aa}.s-اتلغى{background:#3f3f46;color:#d4d4d8}.s-على{background:#0c4a6e;color:#bae6fd}
-.grpb{padding:3px 8px;font-size:12.5px;margin-inline-start:4px}
+.grpb{padding:6px 8px;font-size:12.5px;width:100%}
+.chead{display:flex;gap:8px;align-items:flex-start;margin:2px 0 6px}
+.cinfo{flex:1;min-width:0;font-size:12.5px;color:var(--mut);line-height:1.75}
+.cinfo div{overflow:hidden;text-overflow:ellipsis}
+.cside{flex:none;width:112px;display:flex;flex-direction:column;gap:5px}
+.rmini{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut);background:var(--card);border-radius:8px;padding:4px 7px}
+.rmini b{color:var(--txt)}
+.lnk{cursor:pointer;text-decoration:underline;color:var(--acc2)}
+.gcount{color:var(--acc2);font-size:12px;margin-inline-start:4px}
 .units{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.units button{border:1.5px dashed var(--bd);background:var(--in);color:var(--mut);border-radius:12px;padding:7px 10px;font-family:inherit;font-weight:700;font-size:13px}.units button.on{border-style:solid;border-color:var(--acc);background:var(--sel);color:var(--acc)}
 .stl{background:var(--card);border:1px solid var(--selb);border-radius:12px;padding:10px;margin-top:8px}
 .pos{color:var(--grn);font-weight:800}.neg{color:var(--red);font-weight:800}
@@ -607,7 +616,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 35;
+const APP_V = 36;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1364,20 +1373,24 @@ function renderCustomers() {
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => { const ra = groupRoot(a), rb = groupRoot(b); return ra.name.localeCompare(rb.name, 'ar') || (ra.id === rb.id ? (a === ra ? -1 : b === rb ? 1 : 0) : 0) || a.name.localeCompare(b.name, 'ar'); });   // المجموعة جنب بعض
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}</span><button class="ib grpb" onclick="event.preventDefault();event.stopPropagation();openGroup('${c.id}')">👥${kidsOf(c.id).length ? ' ' + kidsOf(c.id).length : ''}</button>${(() => { const r = rateOf(c); return r ? `<span class="badge" style="background:none;border:1px solid ${starColor(r.all)};color:${starColor(r.all)}">⭐ ${r.all}/10</span>` : ''; })()}${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
-    ${c.area || c.address ? `<div class="its">${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
-    ${(() => { const r = rateOf(c); return r ? `<div class="its">⭐ التقييم <b style="color:${starColor(r.all)}">${r.all} من 10</b><br>💳 الالتزام في السداد <b>${r.pay * 2}/10</b> <span style="color:#facc15">${'★'.repeat(r.pay)}${'☆'.repeat(5 - r.pay)}</span><br>🛍️ حجم المشتريات <b>${r.buy * 2}/10</b> <span style="color:#facc15"> ${'★'.repeat(r.buy)}${'☆'.repeat(5 - r.buy)}</span></div>` : '<div class="its">⭐ لسه مالهاش تقييم</div>'; })()}
-    ${noteText(c) ? `<div class="its">📝 ${esc(noteText(c))}</div>` : ''}
-    ${refOf(c) && refName(c) ? `<div class="its">👥 من طرف: <b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
-    ${(() => { const k = kidsOf(c.id); return k.length ? `<div class="its">👥 جابت ${k.length}: ${k.map(x => `<b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${x.id}')">${esc(x.name)}</b>`).join('، ')}</div>` : ''; })()}
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}</span>${kidsOf(c.id).length ? `<small class="gcount">👥${kidsOf(c.id).length}</small>` : ''}${(() => { const r = rateOf(c); return r ? `<span class="badge" style="background:none;border:1px solid ${starColor(r.all)};color:${starColor(r.all)}">⭐${r.all}</span>` : ''; })()}${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+    <div class="chead"><div class="cinfo">
+      ${c.area || c.address ? `<div>${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div>📱 ${esc(ph)}</div>`).join('')}
+      ${refOf(c) && refName(c) ? `<div>👥 من طرف <b class="lnk" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
+      ${noteText(c) ? `<div>📝 ${esc(noteText(c))}</div>` : ''}
+    </div><div class="cside">
+      <button class="ib grpb" onclick="openGroup('${c.id}')">👥 ${kidsOf(c.id).length ? 'جابت ' + kidsOf(c.id).length : 'ضيفي'}</button>
+      ${(() => { const r = rateOf(c); return r ? `<div class="rmini"><span>💳 السداد <b>${r.pay * 2}</b></span><span>🛍️ الشرا <b>${r.buy * 2}</b></span></div>` : '<div class="rmini"><span>⭐ مفيش تقييم</span></div>'; })()}
+    </div></div>
+    ${(() => { const k = kidsOf(c.id); return k.length ? `<div class="its">👥 ${k.map(x => `<b class="lnk" onclick="openCustCard('${x.id}')">${esc(x.name)}</b>`).join('، ')}</div>` : ''; })()}
     ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
     ${oldOrder(c.id) ? `<div class="its">📜 اشترت قبل كده: ${oldOrder(c.id).items.map(i => esc(i.n)).join('، ')}</div>` : ''}
     <div class="mn"><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>عليها</span><strong class="${k.due ? 'neg' : 'pos'}">${fmt(k.due)}</strong></div><div><span>آخر دفعة</span><strong style="font-size:12px">${k.lastPay ? dayLbl(k.lastPay) : '—'}</strong></div></div>
     <details class="cur" style="margin:0 0 8px;background:var(--card)"><summary style="padding:8px 10px;font-size:13px">📒 كشف الحساب</summary><div class="in">${ledger(c.id).reverse().map(x => `<div class="item"><div class="t"><b>${esc(x.t)}</b><small>${x.date ? dayLbl(x.date) : ''} · الرصيد ${fmt(x.bal)}</small></div><span class="v ${x.c ? 'pos' : ''}">${x.d ? '+' + fmt(x.d) : '−' + fmt(x.c)}</span>${x.photo ? `<button class="ib" onclick="location.href='${esc(x.photo.replace('thumbnail?id=', 'uc?id=').replace(/&sz=w\d+/, ''))}'">🖼️</button>` : ''}${x.k === 'p' ? `<button class="ib del" onclick="arm(this,()=>{doOp('delete','collections','${x.id}');toast('🗑️ اتمسحت')})">🗑️</button>` : x.k === 'o' ? `<button class="ib" onclick="editOrder('${x.id}')">✏️</button>` : ''}</div>`).join('') || '<div class="empty">مفيش حركة</div>'}</div></details>
     <div id="grp-${c.id}"></div>
-    <div class="acts">${phonesOf(c.phone).map((ph, i, a) => `<button class="ib" onclick='wa(${JSON.stringify(ph)},"")'>💬 واتساب${a.length > 1 ? ' ' + (i + 1) : ''}</button><button class="ib" onclick='call(${JSON.stringify(ph)})'>📞 اتصال${a.length > 1 ? ' ' + (i + 1) : ''}</button>`).join('')}
+    <div class="acts">${phonesOf(c.phone).map((ph, i, a) => `<button class="ib" onclick='wa(${JSON.stringify(ph)},"")'>💬${a.length > 1 ? (i + 1) : ' واتساب'}</button><button class="ib" onclick='call(${JSON.stringify(ph)})'>📞${a.length > 1 ? (i + 1) : ' اتصال'}</button>`).join('')}
       ${k.due ? `<button class="ib go" onclick="openPay('${c.id}')">💵 استلام دفعة</button>` : ''}
-      ${c.phone && (k.due || k.n) ? `<button class="ib" onclick="remindDue('${c.id}')">💬 كشف الحساب</button>` : ''}
+      ${c.phone && (k.due || k.n) ? `<button class="ib" onclick="remindDue('${c.id}')">📤 كشف</button>` : ''}
       <button class="ib" onclick="newOrder();$('#o_name').value=${esc(JSON.stringify(c.name))};custFill()">🛒 طلب</button>
       <button class="ib" onclick="editCustomer('${c.id}')">✏️</button><button class="ib del" onclick="arm(this,()=>delCustomer('${c.id}'))">🗑️</button></div></div></details>`; }).join('')
     || '<div class="empty">📭 مفيش زبونات هنا — بتتضاف لوحدها مع أول طلب</div>';
