@@ -214,6 +214,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   input,select,textarea{font-size:15px;padding:9px 10px}
   .acts .ib{padding:7px 8px}
 }
+.colSeg{font-family:inherit;text-align:start;border:1.5px solid var(--line);opacity:.75}.colSeg small{display:block;font-weight:800;color:var(--sc);font-size:13px}.colSeg strong{color:var(--sc)!important}.colSeg.on{opacity:1;border-color:var(--sc);background:color-mix(in srgb,var(--sc) 12%,transparent);box-shadow:0 0 0 1px var(--sc)}
 .collectCard{width:100%;display:flex;align-items:center;gap:10px;border:1.5px solid #ef444488;background:#ef44441a;color:var(--txt);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-family:inherit;text-align:start}
 .collectCard>b{font-size:24px}.collectCard>span{flex:1}.collectCard>span>span{display:block;font-weight:800;font-size:14.5px;color:var(--red)}.collectCard small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.collectCard>i{font-style:normal;font-size:22px;color:var(--mut)}
 .books{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 12px}
@@ -535,7 +536,7 @@ main{padding-top:10px}
       <div class="hint" style="margin-top:4px">الزبونات اللي عليهم فلوس وعدّى <b id="colDays"></b> يوم أو أكتر من آخر دفعة. بتتحدث لوحدها، وبيجيلك تنبيه على الموبايل كل يوم الساعة 11 الصبح.</div></div>
     <div class="kpis" id="colKpis"></div>
     <div class="chips" id="colChips"></div>
-    <div id="colList"></div>
+    <div id="dueList"></div>
   </section>
 
   <!-- 📜 الدفتر القديم -->
@@ -628,7 +629,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 39;
+const APP_V = 40;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -873,7 +874,7 @@ function newBook() {
   if (b) { setRange('log', '📅 فترة', b); const d = $('#fd-log input'); d.value = cfg.startDate || today(); F.log.from = d.value; renderLog(); }
 }
 /* ===== ⏰ قايمة التحصيل ===== */
-let colSort = 'الأقدم';
+let colSort = 'الأقدم', colGrp = 1;
 function lateList() {
   return st.customers.filter(c => D.cust[c.id] && D.cust[c.id].late).map(c => {
     const k = D.cust[c.id], ref = k.lastPay || k.last || cfg.startDate || today();
@@ -881,15 +882,19 @@ function lateList() {
   });
 }
 function renderCollect() {
-  const L = lateList(), tot = L.reduce((a, x) => a + x.k.due, 0);
-  $('#colDays').textContent = num(cfg.dueDays) || 30;
-  $('#colKpis').innerHTML = `<div class="kpi neg"><span>👩 عدد الزبونات</span><strong>${L.length}</strong></div><div class="kpi neg"><span>💳 الإجمالي</span><strong>${money(tot)}</strong></div>`;
+  const dd = num(cfg.dueDays) || 30, All = lateList();
+  const G = [All.filter(x => x.days < dd * 2), All.filter(x => x.days >= dd * 2)];
+  if (!G[colGrp - 1].length && G[2 - colGrp].length) colGrp = 3 - colGrp;
+  const L = G[colGrp - 1], sum = a => a.reduce((t, x) => t + x.k.due, 0);
+  $('#colDays').textContent = dd;
+  $('#colKpis').innerHTML = [['⏰ متأخر شهر', G[0], 1, '#f59e0b'], ['🚨 متأخر شهرين+', G[1], 2, '#ef4444']].map(([t, a, n, col]) =>
+    `<button class="kpi colSeg${colGrp === n ? ' on' : ''}" style="--sc:${col}" onclick="colGrp=${n};renderCollect()"><span>${t}</span><strong>${a.length} زبونة</strong><small>${money(sum(a))}</small></button>`).join('');
   $('#colChips').innerHTML = ['الأقدم', 'الأكبر مبلغ', 'حسب المنطقة'].map(x => `<button class="${x === colSort ? 'on' : ''}" onclick="colSort='${x}';renderCollect()">${x}</button>`).join('');
   L.sort((a, b) => colSort === 'الأكبر مبلغ' ? b.k.due - a.k.due : colSort === 'حسب المنطقة' ? (a.c.area || '').localeCompare(b.c.area || '', 'ar') || b.days - a.days : b.days - a.days);
   const rem = cfg.reminded || {};
-  $('#colList').innerHTML = L.map(x => `<div class="oc" style="border-color:#ef444466"><div class="top"><b>${esc(x.c.name)}<small>${x.c.area ? '📍 ' + esc(x.c.area) + ' · ' : ''}⏰ من ${x.days} يوم${x.k.lastPay ? ' · آخر دفعة ' + dayLbl(x.k.lastPay) : ' · مدفعتش من ساعتها'}${rem[x.c.id] ? ' · 📤 فكّرتيها ' + dayLbl(rem[x.c.id]) : ''}</small></b><span class="badge s-مرتجع">💳 ${fmt(x.k.due)}</span></div>
+  $('#dueList').innerHTML = L.map(x => `<div class="oc" style="border-color:${x.days >= dd * 2 ? '#ef444488' : '#f59e0b88'}"><div class="top"><b>${esc(x.c.name)}<small>${x.c.area ? '📍 ' + esc(x.c.area) + ' · ' : ''}⏰ من ${x.days} يوم${x.k.lastPay ? ' · آخر دفعة ' + dayLbl(x.k.lastPay) : ' · مدفعتش من ساعتها'}${rem[x.c.id] ? ' · 📤 فكّرتيها ' + dayLbl(rem[x.c.id]) : ''}</small></b><span class="badge s-مرتجع">💳 ${fmt(x.k.due)}</span></div>
     <div class="acts">${x.c.phone ? `<button class="ib" onclick="remindDue('${x.c.id}');markReminded('${x.c.id}')">📤 فكّريها</button><button class='ib' onclick='call(${JSON.stringify(x.c.phone)})'>📞</button>` : '<span class="hint">من غير رقم</span>'}
-      <button class="ib go" onclick="openPay('${x.c.id}')">💵 استلام دفعة</button><button class="ib" onclick="openCustCard('${x.c.id}')">👩 الكارت</button></div></div>`).join('') || '<div class="alrt ok"><b>✨</b><div><span>مفيش حد متأخر</span><small>كل الزبونات دافعين في ميعادهم</small></div></div>';
+      <button class="ib go" onclick="openPay('${x.c.id}')">💵 استلام دفعة</button><button class="ib" onclick="openCustCard('${x.c.id}')">👩 الكارت</button></div></div>`).join('') || '<div class="alrt ok"><b>✨</b><div><span>مفيش حد في القايمة دي</span><small>كل الزبونات دافعين في ميعادهم</small></div></div>';
 }
 function markReminded(id) { cfg.reminded = Object.assign({}, cfg.reminded, { [id]: today() }); LS.set('ba_cfg', cfg); setTimeout(renderCollect, 300); }
 function syncLateNotif() {   // بيبعت القايمة للتطبيق علشان التنبيه اليومي
@@ -911,7 +916,7 @@ function renderHome() {
   const coll = st.collections.filter(p => String(p.date).slice(0, 7) === m).reduce((a, p) => a + num(p.amount), 0) + mo.reduce((a, o) => a + num(o.paid), 0);
   const lateC = st.customers.filter(c => D.cust[c.id] && D.cust[c.id].late);
   $('#collectCard').style.display = lateC.length ? '' : 'none';
-  $('#ccT').textContent = `قايمة التحصيل: ${lateC.length} زبونة متأخرة`; $('#ccS').textContent = `عدّى عليهم شهر من غير دفعة · الإجمالي ${money(lateC.reduce((a, c) => a + D.cust[c.id].due, 0))}`;
+  $('#ccT').textContent = `قايمة التحصيل: ${lateC.length} زبونة متأخرة`; { const LL = lateList(), d2 = (num(cfg.dueDays) || 30) * 2, two = LL.filter(x => x.days >= d2).length; $('#ccS').textContent = `⏰ شهر: ${LL.length - two} · 🚨 شهرين+: ${two} · الإجمالي ${money(LL.reduce((a, x) => a + x.k.due, 0))}`; }
   syncLateNotif();
   $('#homeKpis').innerHTML = `
     <div class="kpi big ${net < 0 ? 'neg' : ''}"><span>💰 المكسب الصافي الشهر ده</span><strong>${money(net)}</strong></div>
