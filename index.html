@@ -419,6 +419,7 @@ main{padding-top:10px}
       <label style="margin-top:8px">📝 ملاحظات</label><input id="k_note">
       <div class="btnrow"><button class="btn" onclick="savePay()">💾 حفظ الدفعة</button><button class="btn sec" onclick="resetPay()">مسح</button></div>
     </div></details>
+    <button class="btn sec" style="margin:0 0 12px" onclick="go('old');resetOld();openForm('#mlForm')">📋 إضافة زبونات كتير مرة واحدة</button>
     <details class="cur form" id="cForm"><summary id="cFormT">➕ زبونة جديدة</summary><div class="in">
       <div class="grid">
         <div class="full"><label>👩 الاسم</label><div style="display:flex;gap:6px"><input id="c_name"><button class="ib" id="contactBtn2" style="display:none" onclick="pickContact('c')">📇</button></div></div>
@@ -599,7 +600,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 26;
+const APP_V = 27;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
