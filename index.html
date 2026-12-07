@@ -428,6 +428,7 @@ main{padding-top:10px}
         <div><label>🏠 العنوان</label><input id="c_addr"></div>
         <div class="full"><label>📍 المنطقة</label><div class="chipsel" id="c_area"></div>
           <div class="addarea" id="c_areaAdd"><input id="c_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('c')">✓ ضيفي</button></div></div>
+        <div class="full"><label>👥 من طرف زبونة (اختياري)</label><input id="c_ref" list="custList" placeholder="اسم الزبونة اللي جابتها"></div>
         <div class="full"><label>📝 ملاحظات (مقاسها، ألوانها المفضلة…)</label><input id="c_note"></div>
         <div class="full"><label>📜 رصيد قديم عليها (من الدفتر)</label><input id="c_old" type="number" inputmode="decimal" placeholder="0"></div>
       </div>
@@ -524,6 +525,7 @@ main{padding-top:10px}
       <label>📍 1. اختاري المنطقة (هتتحط لكل الأسامي)</label>
       <div class="chipsel" id="ml_area"></div>
       <div class="addarea" id="ml_areaAdd"><input id="ml_areaNew" placeholder="اسم المنطقة الجديدة"><button class="ib go" onclick="addArea('ml');bulkPreview()">✓ ضيفي</button></div>
+      <label style="margin-top:6px">👥 كلهم من طرف زبونة؟ (اختياري)</label><input id="ml_ref" list="custList" placeholder="اسم الزبونة اللي جابتهم" oninput="bulkPreview()">
       <label style="margin-top:6px">✍️ 2. الصقي الأسامي، كل زبونة في سطر: <b>الاسم - الرقم</b></label>
       <textarea id="ml_txt" style="min-height:140px;margin-top:6px" placeholder="مثال:&#10;أم محمد - 01000000000&#10;سارة علي - بدون رقم" oninput="bulkPreview()"></textarea>
       <div id="ml_prev"></div>
@@ -604,7 +606,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 30;
+const APP_V = 31;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1225,17 +1227,31 @@ function saveAdjust() {
 const openCust = new Set();
 let CF = { id: null }, cFilter = 'الكل', cAreaF = 'كل المناطق';
 function setCF(f) { cFilter = f; renderCustomers(); }
-function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_phone2', '#c_addr', '#c_note', '#c_old'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
+function resetCustomer() { CF = { id: null }; ['#c_name', '#c_phone', '#c_phone2', '#c_addr', '#c_note', '#c_old', '#c_ref'].forEach(i => $(i).value = ''); areaChips('c', cAreaF !== 'كل المناطق' ? cAreaF : ''); $('#cFormT').textContent = '➕ زبونة جديدة'; }
 function saveCustomer() {
   const name = $('#c_name').value.trim(); if (!name) return toast('⚠️ اكتبي الاسم');
-  const c = { id: CF.id || uid(), name, phone: [$('#c_phone').value.trim(), $('#c_phone2').value.trim()].filter(Boolean).join(' / '), address: $('#c_addr').value.trim(), area: areaVal('c'), note: $('#c_note').value.trim(), oldBal: num($('#c_old').value) };
+  const c = { id: CF.id || uid(), name, phone: [$('#c_phone').value.trim(), $('#c_phone2').value.trim()].filter(Boolean).join(' / '), address: $('#c_addr').value.trim(), area: areaVal('c'), note: withRef($('#c_note').value.trim(), refIdByName($('#c_ref').value)), oldBal: num($('#c_old').value) };
   if (!CF.id) c.created = today();
   doOp(CF.id ? 'update' : 'add', 'customers', c);
   if (CF.id) st.orders.filter(o => o.custId === c.id && o.custName !== name).forEach(o => doOp('update', 'orders', { id: o.id, custName: name }));
   toast('✅ اتحفظ'); resetCustomer(); $('#cForm').open = false;
 }
-function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; const ps = phonesOf(c.phone); $('#c_phone').value = ps[0] || ''; $('#c_phone2').value = ps.slice(1).join(' / '); $('#c_addr').value = c.address || ''; $('#c_note').value = c.note || ''; $('#c_old').value = num(c.oldBal) || ''; areaChips('c', c.area || ''); $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
+function editCustomer(id) { const c = st.customers.find(x => x.id === id); go('customers'); CF = { id }; $('#c_name').value = c.name; const ps = phonesOf(c.phone); $('#c_phone').value = ps[0] || ''; $('#c_phone2').value = ps.slice(1).join(' / '); $('#c_addr').value = c.address || ''; $('#c_note').value = noteText(c); $('#c_ref').value = refName(c); $('#c_old').value = num(c.oldBal) || ''; areaChips('c', c.area || ''); $('#cFormT').textContent = '✏️ تعديل ' + c.name; openForm('#cForm'); }
 function delCustomer(id) { if (st.orders.some(o => o.custId === id) || st.collections.some(p => p.custId === id)) return toast('⚠️ الزبونة دي ليها طلبات — مينفعش تتمسح'); doOp('delete', 'customers', id); toast('🗑️ اتمسحت'); }
+/* ===== 👥 من طرف مين (بيتحفظ مخفي جوه الملاحظات) ===== */
+const REF_RE = /\s*\[ref:([\w]+)\]\s*/;
+const refOf = c => { const m = String(c && c.note || '').match(REF_RE); return m ? m[1] : ''; };
+const noteText = c => String(c && c.note || '').replace(REF_RE, ' ').trim();
+const refName = c => { const r = st.customers.find(x => x.id === refOf(c)); return r ? r.name : ''; };
+const withRef = (note, rid) => (rid ? '[ref:' + rid + '] ' : '') + String(note || '').replace(REF_RE, ' ').trim();
+const refIdByName = n => { n = String(n || '').trim(); const r = n && st.customers.find(x => x.name === n); return r ? r.id : ''; };
+const kidsOf = id => st.customers.filter(x => refOf(x) === id);
+function openCustCard(id) {
+  const c = st.customers.find(x => x.id === id); if (!c) return;
+  cAreaF = 'كل المناطق'; cFilter = 'الكل'; $('#c_q').value = c.name; openCust.add(id); go('customers');
+  setTimeout(() => { const d = [...$$('#custList2 > details.pp')].find(x => x.open); if (d) scrollToEl(d); }, 80);
+}
+
 /* ===== 📒 كشف الحساب والدفعات ===== */
 function ledger(id) {
   const c = st.customers.find(x => x.id === id) || {}, L = [];
@@ -1281,19 +1297,22 @@ function renderCustomers() {
   const cs = st.customers, tot = Object.values(D.cust).reduce((a, c) => a + c.due, 0);
   const lateN = Object.values(D.cust).filter(k => k.late).length;
   $('#custKpis').innerHTML = `<div class="kpi"><span>👩 عدد الزبونات</span><strong>${cs.length}</strong></div><div class="kpi ${tot ? 'neg' : ''}"><span>💳 فلوس عندهم</span><strong>${money(tot)}</strong></div>`;
-  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'متأخرة', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f === 'متأخرة' ? '⏰ ' : ''}${f}${f === 'متأخرة' && lateN ? ' (' + lateN + ')' : ''}</button>`).join('');
+  $('#cChips').innerHTML = ['الكل', 'عليها فلوس', 'متأخرة', 'جايبة زبونات', 'الأكتر شراء', 'جديدة'].map(f => `<button class="${f === cFilter ? 'on' : ''}" onclick="setCF('${f}')">${f === 'متأخرة' ? '⏰ ' : ''}${f}${f === 'متأخرة' && lateN ? ' (' + lateN + ')' : ''}</button>`).join('');
   const AR = areas(), noA = cs.filter(c => !c.area).length;
   $('#cArea').innerHTML = ['كل المناطق', ...AR, ...(noA ? ['من غير منطقة'] : [])].map(a => { const n = a === 'كل المناطق' ? cs.length : a === 'من غير منطقة' ? noA : cs.filter(c => c.area === a).length; return `<button class="${a === cAreaF ? 'on' : ''}" data-v="${esc(a)}" onclick="cAreaF=this.dataset.v;renderCustomers()">📍 ${esc(a)} (${n})</button>`; }).join('');
   const q = $('#c_q').value.trim(), K = id => D.cust[id] || { n: 0, spent: 0, due: 0, last: '' };
   let L = cs.filter(c => (cAreaF === 'كل المناطق' || (cAreaF === 'من غير منطقة' ? !c.area : c.area === cAreaF)) && (!q || (c.name + ' ' + c.phone + ' ' + c.address + ' ' + (c.area || '')).includes(q)));
   if (cFilter === 'عليها فلوس') L = L.filter(c => K(c.id).due > 0).sort((a, b) => K(b.id).due - K(a.id).due);
   else if (cFilter === 'متأخرة') L = L.filter(c => K(c.id).late).sort((a, b) => (K(a.id).lastPay || K(a.id).last).localeCompare(K(b.id).lastPay || K(b.id).last));
+  else if (cFilter === 'جايبة زبونات') L = L.filter(c => kidsOf(c.id).length).sort((a, b) => kidsOf(b.id).length - kidsOf(a.id).length);
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => (K(b.id).last || '').localeCompare(K(a.id).last || '') || a.name.localeCompare(b.name, 'ar'));
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
-    <div class="its">${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}${c.address ? '🏠 ' + esc(c.address) : ''}</div>${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
-    ${c.note ? `<div class="its">📝 ${esc(c.note)}</div>` : ''}
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+    ${c.area || c.address ? `<div class="its">${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
+    ${noteText(c) ? `<div class="its">📝 ${esc(noteText(c))}</div>` : ''}
+    ${refOf(c) && refName(c) ? `<div class="its">👥 من طرف: <b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
+    ${(() => { const k = kidsOf(c.id); return k.length ? `<div class="its">👥 جابت ${k.length}: ${k.map(x => `<b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${x.id}')">${esc(x.name)}</b>`).join('، ')}</div>` : ''; })()}
     ${(() => { const n = st.orders.filter(o => o.custId === c.id && o.status === APPR).reduce((a, o) => a + (o.items || []).reduce((b, i) => b + num(i.q), 0), 0); return n ? `<div class="its">🔄 عندها <b>${n}</b> قطع على الاختيار</div>` : ''; })()}
     ${oldOrder(c.id) ? `<div class="its">📜 اشترت قبل كده: ${oldOrder(c.id).items.map(i => esc(i.n)).join('، ')}</div>` : ''}
     <div class="mn"><div><span>اشترت بـ</span><strong>${fmt(k.spent)}</strong></div><div><span>عليها</span><strong class="${k.due ? 'neg' : 'pos'}">${fmt(k.due)}</strong></div><div><span>آخر دفعة</span><strong style="font-size:12px">${k.lastPay ? dayLbl(k.lastPay) : '—'}</strong></div></div>
@@ -1355,7 +1374,9 @@ function bulkAdd() {
   const L = parseBulk($('#ml_txt').value).filter(x => !x.dup); if (!L.length) return toast('⚠️ مفيش أسامي جديدة');
   L.forEach(x => { if (x.area && !areas().includes(x.area)) { cfg.areas = [...list(cfg.areas), x.area].join('، '); } });
   LS.set('ba_cfg', cfg);
-  L.forEach(x => doOp('add', 'customers', { id: uid(), name: x.name, phone: x.phone, address: '', area: x.area, oldBal: 0, note: '', created: today() }));
+  const rid = refIdByName($('#ml_ref').value);
+  L.forEach(x => doOp('add', 'customers', { id: uid(), name: x.name, phone: x.phone, address: '', area: x.area, oldBal: 0, note: withRef('', rid), created: today() }));
+  $('#ml_ref').value = '';
   toast(`✅ اتضافت ${L.length} زبونة`); $('#ml_txt').value = ''; bulkPreview(); $('#mlForm').open = false;
 }
 function editOld(id) { const c = st.customers.find(x => x.id === id); openForm('#bForm'); $('#b_name').value = c.name; oldFill(); $('#bFormT').textContent = '✏️ ' + c.name; }
@@ -1369,7 +1390,7 @@ function renderOld() {
     <div class="kpi ${left ? 'neg' : ''}"><span>💳 لسه عندهم دلوقتي</span><strong>${money(left)}</strong></div><div class="kpi"><span>🚚 عليكي للموردين</span><strong>${money(sup)}</strong></div>`;
   $('#oldSup').innerHTML = st.suppliers.map(x => `<div class="item"><div class="t"><b>${esc(x.name)}</b><small>الباقي ليه من قبل التطبيق</small></div><input type="number" inputmode="decimal" value="${num(x.oldBal) || ''}" placeholder="0" style="width:110px;padding:7px" onchange="saveSupOld('${x.id}',this)"></div>`).join('') || '<div class="empty">ضيفي الموردين الأول من 🚚 الموردين</div>';
   const q = $('#b_q').value.trim();
-  $('#oldList').innerHTML = L.filter(c => !q || (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).includes(q)).sort((a, b) => num(b.oldBal) - num(a.oldBal)).map(c => { const k = D.cust[c.id] || { due: 0 }; return `<div class="item"><div class="t"><b>${esc(c.name)}</b><small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📜 ${fmt(c.oldBal)} · ${oldOrder(c.id) ? '🛍️ ' + oldOrder(c.id).items.length + ' قطعة · ' : ''}${k.due ? 'لسه عليها ' + fmt(k.due) : '✅ خلّصت'}${c.note ? ' · ' + esc(c.note) : ''}</small></div><button class="ib" onclick="editOld('${c.id}')">✏️</button></div>`; }).join('') || '<div class="empty">📭 لسه مفيش أرصدة قديمة — ابدئي من «زبونة من الدفتر»</div>';
+  $('#oldList').innerHTML = L.filter(c => !q || (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).includes(q)).sort((a, b) => num(b.oldBal) - num(a.oldBal)).map(c => { const k = D.cust[c.id] || { due: 0 }; return `<div class="item"><div class="t"><b>${esc(c.name)}</b><small>${c.area ? '📍 ' + esc(c.area) + ' · ' : ''}📜 ${fmt(c.oldBal)} · ${oldOrder(c.id) ? '🛍️ ' + oldOrder(c.id).items.length + ' قطعة · ' : ''}${k.due ? 'لسه عليها ' + fmt(k.due) : '✅ خلّصت'}${noteText(c) ? ' · ' + esc(noteText(c)) : ''}</small></div><button class="ib" onclick="editOld('${c.id}')">✏️</button></div>`; }).join('') || '<div class="empty">📭 لسه مفيش أرصدة قديمة — ابدئي من «زبونة من الدفتر»</div>';
 }
 
 /* ===== 🚚 الموردين ===== */
