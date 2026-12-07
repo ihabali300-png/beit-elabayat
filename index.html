@@ -606,7 +606,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 33;
+const APP_V = 34;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1262,10 +1262,10 @@ function rateOf(c) {
     const arr = st.customers.map(x => { const kk = D.cust[x.id] || {}, o2 = st.orders.find(o => o.custId === x.id && o.status === OLD); return num(kk.spent) + (o2 ? num(o2.total) : num(x.oldBal)); }).filter(v => v > 0).sort((a, b) => a - b);
     D.buyRank = v => { if (!arr.length || !v) return 1; let i = 0; while (i < arr.length && arr[i] <= v) i++; return 1 + Math.round(4 * i / arr.length); };
   }
-  const buy = D.buyRank(bought), all = Math.round((pay * .6 + buy * .4) * 2) / 2;
+  const buy = D.buyRank(bought), all = Math.round((pay * .6 + buy * .4) * 2);   // من 10
   return { all, pay, buy };
 }
-const starColor = r => r >= 4.5 ? '#facc15' : r >= 3.5 ? '#a3e635' : r >= 2.5 ? '#fb923c' : '#f87171';
+const starColor = r => r >= 9 ? '#facc15' : r >= 7 ? '#a3e635' : r >= 5 ? '#fb923c' : '#f87171';
 
 /* 🎨 كل مجموعة (الزبونة واللي جابتهم) ليها لون خفيف واحد */
 function groupRoot(c) { let r = c, seen = new Set(); while (refOf(r) && !seen.has(r.id)) { seen.add(r.id); const p = st.customers.find(x => x.id === refOf(r)); if (!p) break; r = p; } return r; }
@@ -1338,9 +1338,9 @@ function renderCustomers() {
   else if (cFilter === 'الأكتر شراء') L = L.sort((a, b) => K(b.id).spent - K(a.id).spent).slice(0, 30);
   else if (cFilter === 'جديدة') L = L.filter(c => String(c.created) >= addDays(today(), -30)).reverse();
   else L = L.sort((a, b) => { const ra = groupRoot(a), rb = groupRoot(b); return ra.name.localeCompare(rb.name, 'ar') || (ra.id === rb.id ? (a === ra ? -1 : b === rb ? 1 : 0) : 0) || a.name.localeCompare(b.name, 'ar'); });   // المجموعة جنب بعض
-  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${(() => { const r = rateOf(c); return r ? `<span class="badge" style="background:none;border:1px solid ${starColor(r.all)};color:${starColor(r.all)}">⭐ ${r.all}</span>` : ''; })()}${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
+  $('#custList2').innerHTML = L.map(c => { const k = K(c.id); return `<details class="cur pp" ${groupStyle(c)} ${openCust.has(c.id) ? 'open' : ''} ontoggle="this.open?openCust.add('${c.id}'):openCust.delete('${c.id}')"><summary><span class="pn">👩 ${esc(c.name)}${kidsOf(c.id).length ? ' <small style="color:var(--acc2)">👥' + kidsOf(c.id).length + '</small>' : ''}</span>${(() => { const r = rateOf(c); return r ? `<span class="badge" style="background:none;border:1px solid ${starColor(r.all)};color:${starColor(r.all)}">⭐ ${r.all}/10</span>` : ''; })()}${k.late ? '<span class="badge s-اتلغى">⏰</span>' : ''}${k.due ? `<span class="badge s-مرتجع">💳 ${fmt(k.due)}</span>` : ''}</summary><div class="in">
     ${c.area || c.address ? `<div class="its">${[c.area ? '📍 ' + esc(c.area) : '', c.address ? '🏠 ' + esc(c.address) : ''].filter(Boolean).join(' · ')}</div>` : ''}${(phonesOf(c.phone).length ? phonesOf(c.phone) : ['من غير رقم']).map(ph => `<div class="its" style="margin:2px 0">📱 ${esc(ph)}</div>`).join('')}
-    ${(() => { const r = rateOf(c); return r ? `<div class="its">⭐ التقييم <b style="color:${starColor(r.all)}">${r.all} من 5</b><br>💳 الالتزام في السداد <span style="color:#facc15">${'★'.repeat(r.pay)}${'☆'.repeat(5 - r.pay)}</span><br>🛍️ حجم المشتريات <span style="color:#facc15"> ${'★'.repeat(r.buy)}${'☆'.repeat(5 - r.buy)}</span></div>` : '<div class="its">⭐ لسه مالهاش تقييم</div>'; })()}
+    ${(() => { const r = rateOf(c); return r ? `<div class="its">⭐ التقييم <b style="color:${starColor(r.all)}">${r.all} من 10</b><br>💳 الالتزام في السداد <b>${r.pay * 2}/10</b> <span style="color:#facc15">${'★'.repeat(r.pay)}${'☆'.repeat(5 - r.pay)}</span><br>🛍️ حجم المشتريات <b>${r.buy * 2}/10</b> <span style="color:#facc15"> ${'★'.repeat(r.buy)}${'☆'.repeat(5 - r.buy)}</span></div>` : '<div class="its">⭐ لسه مالهاش تقييم</div>'; })()}
     ${noteText(c) ? `<div class="its">📝 ${esc(noteText(c))}</div>` : ''}
     ${refOf(c) && refName(c) ? `<div class="its">👥 من طرف: <b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${refOf(c)}')">${esc(refName(c))}</b></div>` : ''}
     ${(() => { const k = kidsOf(c.id); return k.length ? `<div class="its">👥 جابت ${k.length}: ${k.map(x => `<b style="cursor:pointer;text-decoration:underline" onclick="openCustCard('${x.id}')">${esc(x.name)}</b>`).join('، ')}</div>` : ''; })()}
