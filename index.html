@@ -981,9 +981,10 @@ function custFill() {
 function renderPick() {
   const T = OF.type || '', q = $('#o_ms').value.trim();
   $('#o_types').innerHTML = types().map(t => { const n = OF.items.filter(it => (it.t || (model(it.m) || {}).cat) === t).reduce((a, it) => a + it.q, 0);
-    return `<button data-v="${esc(t)}" class="${t === T ? 'on' : ''}" onclick="pickType(this.dataset.v)">${esc(t)}${n ? ` <small>(${n})</small>` : ''}</button>`; }).join('');
-  const ms = activeModels().filter(m => (!T || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '')).includes(q)));
-  $('#o_ms').style.display = T && ms.length > 6 ? '' : 'none';
+    return `<button data-v="${esc(t)}" class="${t === T ? 'on' : ''}" onclick="pickType(this.dataset.v)">${esc(t)}${n ? ` <small>(${n})</small>` : ''}</button>`; }).join('')
+    + (activeModels().length ? `<button class="add ${T === '*' ? 'on' : ''}" onclick="OF.type=OF.type==='*'?'':'*';OF.sel=null;$('#o_ms').value='';renderPick()">🧕 كل الموديلات</button>` : '');
+  const ms = activeModels().filter(m => (T === '*' || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '')).includes(q)));
+  $('#o_ms').style.display = T === '*' || (T && ms.length > 6) ? '' : 'none';
   if (!T || !ms.length) { $('#pickM').innerHTML = ''; renderVar(); return; }
   $('#pickM').innerHTML = ms.map(m => `<button class="mc ${OF.sel && OF.sel.m === m.id ? 'on' : ''}" onclick="pickModel('${m.id}')"><div class="ph">${imgTag(m)}<i class="${(D.mQty[m.id] || 0) <= 0 ? 'out' : ''}">${D.mQty[m.id] || 0}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${fmt(m.sell)}</small></div></button>`).join('')
     || `<div class="empty" style="grid-column:1/-1">مفيش موديل بالاسم ده</div>`;
