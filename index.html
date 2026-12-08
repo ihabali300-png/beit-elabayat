@@ -215,6 +215,9 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   .acts .ib{padding:7px 8px}
 }
 .colSeg{font-family:inherit;text-align:start;border:1.5px solid var(--line);opacity:.75}.colSeg small{display:block;font-weight:800;color:var(--sc);font-size:13px}.colSeg strong{color:var(--sc)!important}.colSeg.on{opacity:1;border-color:var(--sc);background:color-mix(in srgb,var(--sc) 12%,transparent);box-shadow:0 0 0 1px var(--sc)}
+.kdbox{text-align:center;border:2px dashed var(--acc);border-radius:14px;padding:8px;margin:8px 0;background:var(--sel)}.kdbox small{display:block;color:var(--mut);font-weight:700;font-size:12px}
+.kdbox b{display:block;font-size:30px;letter-spacing:2px;direction:ltr;font-family:monospace,inherit;color:var(--acc)}
+.kdpre{font-size:12px;color:var(--mut);font-weight:700;margin-top:4px}.kdpre input{width:70px;display:inline-block;padding:3px 6px;font-size:14px;text-align:center;text-transform:uppercase;margin-inline-start:6px}
 .collectCard{width:100%;display:flex;align-items:center;gap:10px;border:1.5px solid #ef444488;background:#ef44441a;color:var(--txt);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-family:inherit;text-align:start}
 .collectCard>b{font-size:24px}.collectCard>span{flex:1}.collectCard>span>span{display:block;font-weight:800;font-size:14.5px;color:var(--red)}.collectCard small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.collectCard>i{font-style:normal;font-size:22px;color:var(--mut)}
 .books{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 12px}
@@ -236,10 +239,10 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_types,#o_area,#c_area,#b_area,#ml_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_types button,#o_area button,#c_area button,#b_area button,#ml_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kd_type,#o_types,#o_area,#c_area,#b_area,#ml_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#kd_type button,#o_types button,#o_area button,#c_area button,#b_area button,#ml_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bForm .grid>*{min-width:0}#bForm input{min-width:0}
-#o_types button,#m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
+#kd_type button,#o_types button,#m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
 #oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
 #oForm input,#oForm select,#cForm input,#kForm input{padding:7px 9px;font-size:14.5px;border-radius:10px}
@@ -361,6 +364,18 @@ main{padding-top:10px}
 
   <!-- 🧕 الموديلات -->
   <section class="tab" id="t-models">
+    <details class="cur form" id="kdForm" ontoggle="if(this.open)renderKd()"><summary>🏷️ كود موديل جديد</summary><div class="in">
+      <label>📂 النوع</label><div class="chipsel" id="kd_type"></div>
+      <div class="kdbox"><small>الكود</small><b id="kd_code">—</b>
+        <div class="kdpre">حروف النوع <input id="kd_pre" maxlength="4" dir="ltr" oninput="setKdPre(this.value)"></div></div>
+      <div class="grid">
+        <div><label>💰 سعر البيع</label><input id="kd_sell" type="number" inputmode="decimal" placeholder="0"></div>
+        <div><label>🧾 سعر الشرا</label><input id="kd_buy" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <input id="kd_desc" placeholder="📝 وصف قصير (اختياري) — مثلاً: لبني قطن" style="margin:6px 0">
+      <button class="btn" onclick="saveKd()">✅ احفظي الكود</button>
+      <div id="kd_last"></div>
+    </div></details>
     <details class="cur form" id="mForm"><summary id="mFormT">➕ موديل جديد</summary><div class="in">
       <div class="photo"><img id="m_img" alt="" style="display:none"><div class="pb">
         <button onclick="$('#m_cam').click()">📷 صوّري بالكاميرا</button>
@@ -630,7 +645,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 42;
+const APP_V = 43;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1184,6 +1199,46 @@ async function gotPhoto(inp) {
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     MF.data = c.toDataURL('image/jpeg', 0.82); $('#m_img').src = MF.data; $('#m_img').style.display = '';
   } catch (e) { toast('⚠️ الصورة ما اتفتحتش'); }
+}
+/* ===== 🏷️ كود موديل جديد ===== */
+const LAT = { 'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A', 'ع': 'A', 'ب': 'B', 'ت': 'T', 'ط': 'T', 'ث': 'S', 'ج': 'G', 'ح': 'H', 'ه': 'H', 'ة': 'H', 'خ': 'K', 'د': 'D', 'ض': 'D', 'ذ': 'Z', 'ز': 'Z', 'ظ': 'Z', 'ر': 'R', 'س': 'S', 'ص': 'S', 'ش': 'C', 'غ': 'G', 'ف': 'F', 'ق': 'Q', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N', 'و': 'W', 'ي': 'Y', 'ى': 'Y', 'ء': 'A', 'ئ': 'Y', 'ؤ': 'W' };
+let KD = '';
+function prefOf(t) {
+  const map = cfg.tCode || {}; if (map[t]) return map[t];
+  const L = w => [...w].map(ch => LAT[ch] || '').join(''), ws = t.split(/\s+/).filter(Boolean);
+  const used = new Set(Object.entries(map).filter(([k]) => k !== t).map(([, v]) => v));
+  const cands = [];
+  if (ws.length > 1) cands.push(L(ws[0])[0] + L(ws[1])[0], L(ws[0])[0] + L(ws[1]).slice(0, 2));
+  const w0 = L(ws[0] || ''), cons = w0[0] + [...w0.slice(1)].filter(c => !'AWYH'.includes(c)).join('');
+  cands.push(cons.slice(0, 2), w0.slice(0, 2), cons.slice(0, 3));
+  let p = cands.find(c => c && c.length >= 2 && !used.has(c)) || (cands[0] || 'M');
+  for (let i = 2; used.has(p); i++) p = cands[0] + i;
+  cfg.tCode = Object.assign({}, map, { [t]: p }); LS.set('ba_cfg', cfg); return p;
+}
+function nextCode(t) {
+  const p = prefOf(t), re = new RegExp('^' + p + '-(\\d+)', 'i');
+  const n = st.models.reduce((a, m) => { const x = (m.name || '').match(re); return x ? Math.max(a, +x[1]) : a; }, 0) + 1;
+  return p + '-' + String(n).padStart(2, '0');
+}
+function renderKd() {
+  types().forEach(prefOf);
+  $('#kd_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === KD ? 'on' : ''}" onclick="KD=this.dataset.v;renderKd()">${esc(t)}<small dir="ltr" style="display:block;margin:2px 0 0;font-weight:800;color:var(--acc)">${prefOf(t)}</small></button>`).join('');
+  $('#kd_code').textContent = KD ? nextCode(KD) : 'اختاري النوع';
+  $('#kd_pre').value = KD ? prefOf(KD) : ''; $('#kd_pre').disabled = !KD;
+  const last = st.models.filter(m => /^[A-Z][A-Z0-9]{0,4}-\d+$/.test(m.name || '')).slice(-5).reverse();
+  $('#kd_last').innerHTML = last.length ? `<label style="margin-top:8px">🕘 آخر أكواد</label><div class="cart">${last.map(m => `<div class="item"><div class="t"><b dir="ltr" style="text-align:right">${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></div><span class="v">${fmt(m.sell)}</span></div>`).join('')}</div>` : '';
+}
+function setKdPre(v) {
+  v = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!KD || v.length < 1) return;
+  if (Object.entries(cfg.tCode || {}).some(([k, x]) => k !== KD && x === v)) return toast('⚠️ الحروف دي لنوع تاني');
+  cfg.tCode = Object.assign({}, cfg.tCode, { [KD]: v }); LS.set('ba_cfg', cfg); $('#kd_code').textContent = nextCode(KD);
+}
+function saveKd() {
+  if (!KD) return toast('⚠️ اختاري النوع الأول');
+  const sell = num($('#kd_sell').value), buy = num($('#kd_buy').value); if (!sell) return toast('⚠️ اكتبي سعر البيع');
+  const code = nextCode(KD);
+  doOp('add', 'models', { id: uid(), name: code, cat: KD, colors: '', sizes: '', buy, sell, minQty: 0, photo: '', note: $('#kd_desc').value.trim(), active: true, collection: '', supId: '' });
+  toast('✅ الكود ' + code + ' اتحفظ'); $('#kd_desc').value = ''; renderModels(); renderKd();
 }
 async function saveModel() {
   const name = $('#m_name').value.trim(); if (!name) return toast('⚠️ اكتبي اسم الموديل');
