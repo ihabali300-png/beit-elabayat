@@ -236,10 +236,10 @@ header h1 small{font-size:10.5px;line-height:1.2}
 .hbtn{width:32px;height:32px;border-radius:10px}.hbtn svg{width:16px;height:16px}
 #sync{padding:3px 8px;font-size:10.5px}
 /* 📍 المناطق: 3 جنب بعض */
-#o_area,#c_area,#b_area,#ml_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#o_area button,#c_area button,#b_area button,#ml_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#o_types,#o_area,#c_area,#b_area,#ml_area,#b_types,#m_type{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#o_types button,#o_area button,#c_area button,#b_area button,#ml_area button,#b_types button,#m_type button{padding:6px 2px;font-size:12.5px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bForm .grid>*{min-width:0}#bForm input{min-width:0}
-#m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
+#o_types button,#m_type button,#b_types button{white-space:normal;font-size:12px;line-height:1.25;padding:6px 3px;min-height:38px}
 /* 🧾 فورم الطلب أصغر */
 #oForm label,#cForm label,#kForm label{font-size:11.5px;margin-bottom:2px}
 #oForm input,#oForm select,#cForm input,#kForm input{padding:7px 9px;font-size:14.5px;border-radius:10px}
@@ -323,8 +323,9 @@ main{padding-top:10px}
         <div class="hint" id="o_ptHint"></div>
         <button class="btn sec nxt" onclick="stepNext(2)">التالي ←</button>
       </div></details>
-      <details class="step" id="os3"><summary><i>3</i>🧕 الموديلات<span class="sv" id="os3v"></span></summary><div class="sb">
-        <input id="o_ms" placeholder="🔍 دوّري على موديل…" oninput="renderPick()" style="margin-bottom:6px;padding:8px 10px;font-size:14px">
+      <details class="step" id="os3"><summary><i>3</i>🧕 الأصناف<span class="sv" id="os3v"></span></summary><div class="sb">
+        <label>📂 اختاري النوع</label><div class="chipsel" id="o_types"></div>
+        <input id="o_ms" placeholder="🔍 دوّري على موديل…" oninput="renderPick()" style="margin:6px 0;padding:8px 10px;font-size:14px;display:none">
         <div class="pickm" id="pickM"></div>
         <div id="pickV"></div>
         <div id="cartBox"></div>
@@ -629,7 +630,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 40;
+const APP_V = 41;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -978,11 +979,21 @@ function custFill() {
   if (c) { if (!$('#o_phone').value) $('#o_phone').value = phonesOf(c.phone)[0] || ''; if (!$('#o_addr').value) $('#o_addr').value = c.address || ''; if (c.area && !areaVal('o')) areaChips('o', c.area); }
 }
 function renderPick() {
-  const q = $('#o_ms').value.trim();
-  const ms = activeModels().filter(m => !q || (m.name + ' ' + (m.cat || '')).includes(q));
+  const T = OF.type || '', q = $('#o_ms').value.trim();
+  $('#o_types').innerHTML = types().map(t => { const n = OF.items.filter(it => (it.t || (model(it.m) || {}).cat) === t).reduce((a, it) => a + it.q, 0);
+    return `<button data-v="${esc(t)}" class="${t === T ? 'on' : ''}" onclick="pickType(this.dataset.v)">${esc(t)}${n ? ` <small>(${n})</small>` : ''}</button>`; }).join('');
+  const ms = activeModels().filter(m => (!T || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '')).includes(q)));
+  $('#o_ms').style.display = T && ms.length > 6 ? '' : 'none';
+  if (!T || !ms.length) { $('#pickM').innerHTML = ''; renderVar(); return; }
   $('#pickM').innerHTML = ms.map(m => `<button class="mc ${OF.sel && OF.sel.m === m.id ? 'on' : ''}" onclick="pickModel('${m.id}')"><div class="ph">${imgTag(m)}<i class="${(D.mQty[m.id] || 0) <= 0 ? 'out' : ''}">${D.mQty[m.id] || 0}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${fmt(m.sell)}</small></div></button>`).join('')
-    || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش موديل بالاسم ده' : 'ضيفي موديلات الأول من 🧕 الموديلات'}</div>`;
+    || `<div class="empty" style="grid-column:1/-1">مفيش موديل بالاسم ده</div>`;
   renderVar();
+}
+function pickType(t) {   // اختيار النوع: بيفتح خانة العدد والسعر على طول، ولو النوع ليه موديلات بتظهر تحته
+  if (OF.type === t && OF.sel && !OF.sel.m) { OF.type = ''; OF.sel = null; renderPick(); return; }
+  OF.type = t; $('#o_ms').value = '';
+  const cp = num((cfg.tPrice || {})[t]); OF.sel = { m: '', t, c: '-', s: '-', q: 1, cp, p: cp ? (isInst() ? instPrice(cp) : cp) : '' };
+  renderPick();
 }
 function pickModel(id) {
   const m = model(id); const cs = opts(m, 'colors'), ss = opts(m, 'sizes');
@@ -992,6 +1003,17 @@ function pickModel(id) {
 }
 function renderVar() {
   const S = OF.sel; if (!S) { $('#pickV').innerHTML = ''; return; }
+  if (!S.m) {
+    $('#pickV').innerHTML = `<div class="stockhint">📂 <b>${esc(S.t)}</b>${activeModels().some(m => m.cat === S.t) ? ' — أو اختاري موديل معيّن من فوق' : ''}</div>
+      <div class="g3"><div><label>العدد</label><button class="vc" id="o_q" onclick="pickNum(this,'العدد',1,30)"><b>${S.q}</b></button></div>
+      <div style="grid-column:span 2"><label>💰 سعر القطعة${isInst() ? ' (تقسيط)' : ''}</label><input id="o_p" type="number" inputmode="decimal" value="${S.p}" placeholder="0"></div></div>
+      <input id="o_tn" placeholder="🎨 اللون / المقاس / ملاحظة (اختياري)" value="${esc(S.note || '')}" style="margin-bottom:6px">
+      <button class="btn sec" onclick="cartAdd()">➕ ضيفي للطلب</button>`;
+    $('#o_q').addEventListener('change', () => OF.sel.q = vcv('#o_q'));
+    $('#o_p').addEventListener('input', e => OF.sel.p = num(e.target.value));
+    $('#o_tn').addEventListener('input', e => OF.sel.note = e.target.value);
+    return;
+  }
   const m = model(S.m); if (!m) { OF.sel = null; $('#pickV').innerHTML = ''; return; }
   const cs = opts(m, 'colors'), ss = opts(m, 'sizes'), q = qtyOf(S.m, S.c, S.s) - inCart(S.m, S.c, S.s);
   $('#pickV').innerHTML = `
@@ -1006,20 +1028,28 @@ function renderVar() {
 }
 const inCart = (m, c, s) => OF.items.filter(it => it.m === m && it.c === c && it.s === s).reduce((a, it) => a + it.q, 0);
 function cartAdd() {
-  const S = OF.sel, m = model(S.m); S.q = vcv('#o_q'); S.p = num($('#o_p').value);
+  const S = OF.sel; S.q = vcv('#o_q'); S.p = num($('#o_p').value);
+  if (!S.m) {
+    if (!S.p) return toast('⚠️ اكتبي سعر القطعة');
+    const nt = ($('#o_tn').value || '').trim(), cp = isInst() ? (S.cp && S.p === instPrice(S.cp) ? S.cp : S.p) : S.p;
+    cfg.tPrice = Object.assign({}, cfg.tPrice, { [S.t]: isInst() ? (S.cp && S.p === instPrice(S.cp) ? S.cp : Math.round(S.p / (1 + num(cfg.instPct) / 100))) : S.p }); LS.set('ba_cfg', cfg);
+    OF.items.push({ m: '', t: S.t, n: S.t + (nt ? ' · ' + nt : ''), c: '-', s: '-', q: S.q, p: S.p, cp, b: 0 });
+    OF.sel = null; OF.type = ''; renderPick(); renderCart(); toast('✅ اتضاف للطلب'); return;
+  }
+  const m = model(S.m);
   const ex = OF.items.find(it => it.m === S.m && it.c === S.c && it.s === S.s && it.p === S.p);
   if (ex) ex.q += S.q; else OF.items.push({ m: S.m, n: m.name, c: S.c, s: S.s, q: S.q, p: S.p, cp: isInst() ? (S.p === instPrice(S.cp) ? S.cp : S.p) : S.p, b: num(m.buy) });
   OF.sel = null; renderPick(); renderCart(); toast('✅ اتضاف للطلب');
 }
 function renderCart() {
-  $('#cartBox').innerHTML = OF.items.length ? `<div class="cart">${OF.items.map((it, i) => `<div class="item"><div class="t"><b>${esc(it.n)}</b><small>${vlbl(it.c, it.s)} · ${it.q} × ${fmt(it.p)}</small></div><span class="v">${fmt(it.q * it.p)}</span><button class="ib del" onclick="OF.items.splice(${i},1);renderCart();renderVar()">✖</button></div>`).join('')}</div>` : '<div class="empty">🛍️ لسه مفيش أصناف في الطلب</div>';
+  $('#cartBox').innerHTML = OF.items.length ? `<div class="cart">${OF.items.map((it, i) => `<div class="item"><div class="t"><b>${esc(it.n)}</b><small>${vlbl(it.c, it.s) ? vlbl(it.c, it.s) + ' · ' : ''}${it.q} × ${fmt(it.p)}</small></div><span class="v">${fmt(it.q * it.p)}</span><button class="ib del" onclick="OF.items.splice(${i},1);renderPick();renderCart()">✖</button></div>`).join('')}</div>` : '<div class="empty">🛍️ لسه مفيش أصناف في الطلب</div>';
   cartTotals();
 }
 const isInst = () => segVal('#o_ptype') === 'تقسيط';
 function setPayType() {
   const inst = isInst();
   OF.items.forEach(it => { const cp = it.cp != null ? num(it.cp) : num(it.p); it.cp = cp; it.p = inst ? instPrice(cp) : cp; });
-  if (OF.sel) { OF.sel.p = inst ? instPrice(OF.sel.cp) : OF.sel.cp; }
+  if (OF.sel && OF.sel.cp) { OF.sel.p = inst ? instPrice(OF.sel.cp) : OF.sel.cp; }
   $('#o_paidL').textContent = inst ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').placeholder = inst ? '0' : 'كله';
   renderCart(); renderVar(); stepSum();
 }
@@ -1035,7 +1065,7 @@ function saveOrder() {
   const name = $('#o_name').value.trim();
   if (!name) return toast('⚠️ اكتبي اسم الزبونة');
   if (OF.sel && !OF.items.length) cartAdd();
-  if (!OF.items.length) return toast('⚠️ ضيفي موديل واحد على الأقل');
+  if (!OF.items.length) return toast('⚠️ اختاري نوع وضيفي قطعة واحدة على الأقل');
   const phone = $('#o_phone').value.trim(), addr = $('#o_addr').value.trim(), area = areaVal('o');
   let c = st.customers.find(x => x.name === name && (!phone || !x.phone || x.phone === phone));
   if (!c) { c = { id: uid(), name, phone, address: addr, area, note: '', created: today() }; doOp('add', 'customers', c); }
@@ -1617,7 +1647,7 @@ function renderReports() {
     <div class="kpi"><span>💵 مبيعات كاش</span><strong>${money(os.filter(o => o.payType !== 'تقسيط').reduce((a, o) => a + num(o.total), 0))}</strong></div><div class="kpi"><span>📆 مبيعات تقسيط</span><strong>${money(os.filter(o => o.payType === 'تقسيط').reduce((a, o) => a + num(o.total), 0))}</strong></div>
     <div class="kpi"><span>🚚 شحن اتحصّل</span><strong>${money(ship)}</strong></div><div class="kpi"><span>📥 بضاعة اشتريتيها</span><strong>${money(bought)}</strong></div>`;
   const best = {}, vr = {}, ch = {};
-  os.forEach(o => { ch[o.channel || 'غير محدد'] = (ch[o.channel || 'غير محدد'] || 0) + 1; (o.items || []).forEach(i => { const b = best[i.m] || (best[i.m] = [i.n, 0, 0]); b[1] += num(i.q); b[2] += num(i.q) * (num(i.p) - num(i.b)); const k = vlbl(i.c, i.s) || '—'; vr[k] = (vr[k] || 0) + num(i.q); }); });
+  os.forEach(o => { ch[o.channel || 'غير محدد'] = (ch[o.channel || 'غير محدد'] || 0) + 1; (o.items || []).forEach(i => { const b = best[i.m || i.t || i.n] || (best[i.m || i.t || i.n] = [i.m ? i.n : (i.t || i.n), 0, 0]); b[1] += num(i.q); b[2] += num(i.q) * (num(i.p) - num(i.b)); const k = vlbl(i.c, i.s) || '—'; vr[k] = (vr[k] || 0) + num(i.q); }); });
   $('#repBest').innerHTML = bars(Object.values(best).sort((a, b) => b[1] - a[1]).slice(0, 10).map(b => [b[0], b[1], 'مكسب ' + fmt(b[2])]), ' قطعة');
   $('#repVar').innerHTML = '<div class="bars">' + bars(Object.entries(vr).sort((a, b) => b[1] - a[1]).slice(0, 15), ' قطعة') + '</div>';
   const pm = {}; os.forEach(o => { if (num(o.paid)) pm[o.payMethod || 'كاش'] = (pm[o.payMethod || 'كاش'] || 0) + num(o.paid); });
