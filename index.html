@@ -215,6 +215,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
   .acts .ib{padding:7px 8px}
 }
 .colSeg{font-family:inherit;text-align:start;border:1.5px solid var(--line);opacity:.75}.colSeg small{display:block;font-weight:800;color:var(--sc);font-size:13px}.colSeg strong{color:var(--sc)!important}.colSeg.on{opacity:1;border-color:var(--sc);background:color-mix(in srgb,var(--sc) 12%,transparent);box-shadow:0 0 0 1px var(--sc)}
+.mc .tx .mnote{display:block;font-style:normal;font-size:11px;color:var(--mut);font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kdbox{text-align:center;border:2px dashed var(--acc);border-radius:14px;padding:8px;margin:8px 0;background:var(--sel)}.kdbox small{display:block;color:var(--mut);font-weight:700;font-size:12px}
 .kdbox b{display:block;font-size:30px;letter-spacing:2px;direction:ltr;font-family:monospace,inherit;color:var(--acc)}
 .kdpre{font-size:12px;color:var(--mut);font-weight:700;margin-top:4px}.kdpre input{width:70px;display:inline-block;padding:3px 6px;font-size:14px;text-align:center;text-transform:uppercase;margin-inline-start:6px}
@@ -373,7 +374,7 @@ main{padding-top:10px}
         <div><label>🧾 سعر الشرا</label><input id="kd_buy" type="number" inputmode="decimal" placeholder="0"></div>
       </div>
       <input id="kd_desc" placeholder="📝 وصف قصير (اختياري) — مثلاً: لبني قطن" style="margin:6px 0">
-      <button class="btn" onclick="saveKd()">✅ احفظي الكود</button>
+      <button class="btn" id="kdSave" onclick="saveKd()">✅ احفظي الكود</button><button class="btn sec" id="kdCancel" onclick="cancelKd()" style="display:none;margin-top:6px">✖ إلغاء التعديل</button>
       <div id="kd_last"></div>
     </div></details>
     <details class="cur form" id="mForm"><summary id="mFormT">➕ موديل جديد</summary><div class="in">
@@ -645,7 +646,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 43;
+const APP_V = 44;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -998,10 +999,10 @@ function renderPick() {
   $('#o_types').innerHTML = types().map(t => { const n = OF.items.filter(it => (it.t || (model(it.m) || {}).cat) === t).reduce((a, it) => a + it.q, 0);
     return `<button data-v="${esc(t)}" class="${t === T ? 'on' : ''}" onclick="pickType(this.dataset.v)">${esc(t)}${n ? ` <small>(${n})</small>` : ''}</button>`; }).join('')
     + (activeModels().length ? `<button class="add ${T === '*' ? 'on' : ''}" onclick="OF.type=OF.type==='*'?'':'*';OF.sel=null;$('#o_ms').value='';renderPick()">🧕 كل الموديلات</button>` : '');
-  const ms = activeModels().filter(m => (T === '*' || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '')).includes(q)));
+  const ms = activeModels().filter(m => (T === '*' || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '') + ' ' + (m.note || '')).includes(q)));
   $('#o_ms').style.display = T === '*' || (T && ms.length > 6) ? '' : 'none';
   if (!T || !ms.length) { $('#pickM').innerHTML = ''; renderVar(); return; }
-  $('#pickM').innerHTML = ms.map(m => `<button class="mc ${OF.sel && OF.sel.m === m.id ? 'on' : ''}" onclick="pickModel('${m.id}')"><div class="ph">${imgTag(m)}<i class="${(D.mQty[m.id] || 0) <= 0 ? 'out' : ''}">${D.mQty[m.id] || 0}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${fmt(m.sell)}</small></div></button>`).join('')
+  $('#pickM').innerHTML = ms.map(m => `<button class="mc ${OF.sel && OF.sel.m === m.id ? 'on' : ''}" onclick="pickModel('${m.id}')"><div class="ph">${imgTag(m)}<i class="${(D.mQty[m.id] || 0) <= 0 ? 'out' : ''}">${D.mQty[m.id] || 0}</i></div><div class="tx"><b>${esc(m.name)}</b>${m.note ? `<em class="mnote">${esc(m.note)}</em>` : ''}<small>${fmt(m.sell)}</small></div></button>`).join('')
     || `<div class="empty" style="grid-column:1/-1">مفيش موديل بالاسم ده</div>`;
   renderVar();
 }
@@ -1202,7 +1203,7 @@ async function gotPhoto(inp) {
 }
 /* ===== 🏷️ كود موديل جديد ===== */
 const LAT = { 'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A', 'ع': 'A', 'ب': 'B', 'ت': 'T', 'ط': 'T', 'ث': 'S', 'ج': 'G', 'ح': 'H', 'ه': 'H', 'ة': 'H', 'خ': 'K', 'د': 'D', 'ض': 'D', 'ذ': 'Z', 'ز': 'Z', 'ظ': 'Z', 'ر': 'R', 'س': 'S', 'ص': 'S', 'ش': 'C', 'غ': 'G', 'ف': 'F', 'ق': 'Q', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N', 'و': 'W', 'ي': 'Y', 'ى': 'Y', 'ء': 'A', 'ئ': 'Y', 'ؤ': 'W' };
-let KD = '';
+let KD = '', KDE = null;
 function prefOf(t) {
   const map = cfg.tCode || {}; if (map[t]) return map[t];
   const L = w => [...w].map(ch => LAT[ch] || '').join(''), ws = t.split(/\s+/).filter(Boolean);
@@ -1222,20 +1223,31 @@ function nextCode(t) {
 }
 function renderKd() {
   types().forEach(prefOf);
-  $('#kd_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === KD ? 'on' : ''}" onclick="KD=this.dataset.v;renderKd()">${esc(t)}<small dir="ltr" style="display:block;margin:2px 0 0;font-weight:800;color:var(--acc)">${prefOf(t)}</small></button>`).join('');
-  $('#kd_code').textContent = KD ? nextCode(KD) : 'اختاري النوع';
+  $('#kd_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === KD ? 'on' : ''}" onclick="KD=this.dataset.v;if(KDE&&!confirm('تغيير نوع الكود؟ الكود هيفضل زي ما هو'))return;renderKd()">${esc(t)}<small dir="ltr" style="display:block;margin:2px 0 0;font-weight:800;color:var(--acc)">${prefOf(t)}</small></button>`).join('');
+  const em = KDE && model(KDE);
+  $('#kd_code').textContent = em ? em.name : KD ? nextCode(KD) : 'اختاري النوع';
+  $('#kdSave').textContent = em ? '💾 احفظي التعديل' : '✅ احفظي الكود'; $('#kdCancel').style.display = em ? '' : 'none';
   $('#kd_pre').value = KD ? prefOf(KD) : ''; $('#kd_pre').disabled = !KD;
-  const last = st.models.filter(m => /^[A-Z][A-Z0-9]{0,4}-\d+$/.test(m.name || '')).slice(-5).reverse();
-  $('#kd_last').innerHTML = last.length ? `<label style="margin-top:8px">🕘 آخر أكواد</label><div class="cart">${last.map(m => `<div class="item"><div class="t"><b dir="ltr" style="text-align:right">${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></div><span class="v">${fmt(m.sell)}</span></div>`).join('')}</div>` : '';
+  const last = st.models.filter(m => /^[A-Z][A-Z0-9]{0,4}-\d+$/.test(m.name || '')).slice(-8).reverse();
+  $('#kd_last').innerHTML = last.length ? `<label style="margin-top:8px">🕘 آخر أكواد</label><div class="hint">✏️ دوسي على أي كود علشان تعدّلي سعره أو الوصف</div><div class="cart">${last.map(m => `<div class="item" style="cursor:pointer;${m.id === KDE ? 'outline:2px solid var(--acc);border-radius:10px' : ''}" onclick="editKd('${m.id}')"><div class="t"><b dir="ltr" style="text-align:right">${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></div><span class="v">${fmt(m.sell)}</span></div>`).join('')}</div>` : '';
 }
 function setKdPre(v) {
   v = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!KD || v.length < 1) return;
   if (Object.entries(cfg.tCode || {}).some(([k, x]) => k !== KD && x === v)) return toast('⚠️ الحروف دي لنوع تاني');
   cfg.tCode = Object.assign({}, cfg.tCode, { [KD]: v }); LS.set('ba_cfg', cfg); $('#kd_code').textContent = nextCode(KD);
 }
+function editKd(id) {
+  const m = model(id); if (!m) return; KDE = id; KD = m.cat || KD;
+  $('#kd_sell').value = m.sell || ''; $('#kd_buy').value = m.buy || ''; $('#kd_desc').value = m.note || '';
+  renderKd(); scrollToEl($('#kd_code'));
+}
+function cancelKd() { KDE = null; ['#kd_sell', '#kd_buy', '#kd_desc'].forEach(i => $(i).value = ''); renderKd(); }
 function saveKd() {
-  if (!KD) return toast('⚠️ اختاري النوع الأول');
   const sell = num($('#kd_sell').value), buy = num($('#kd_buy').value); if (!sell) return toast('⚠️ اكتبي سعر البيع');
+  const em = KDE && model(KDE);
+  if (em) { doOp('update', 'models', Object.assign({}, em, { sell, buy, note: $('#kd_desc').value.trim(), cat: KD || em.cat }));
+    toast('✅ ' + em.name + ' اتعدّل'); KDE = null; ['#kd_sell', '#kd_buy', '#kd_desc'].forEach(i => $(i).value = ''); renderModels(); renderKd(); return; }
+  if (!KD) return toast('⚠️ اختاري النوع الأول');
   const code = nextCode(KD);
   doOp('add', 'models', { id: uid(), name: code, cat: KD, colors: '', sizes: '', buy, sell, minQty: 0, photo: '', note: $('#kd_desc').value.trim(), active: true, collection: '', supId: '' });
   toast('✅ الكود ' + code + ' اتحفظ'); $('#kd_desc').value = ''; renderModels(); renderKd();
@@ -1308,8 +1320,8 @@ function renderModels() {
   const cats = [...new Set(st.models.map(m => m.cat).filter(Boolean))];
   $('#mCatChips').innerHTML = cats.length ? ['الكل', ...cats, 'موقوفة'].map(c => `<button class="${c === mCat ? 'on' : ''}" onclick="mCat='${esc(c)}';renderModels()">${esc(c)}</button>`).join('') : '';
   const q = $('#m_q').value.trim();
-  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors).includes(q)));
-  $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)scrollToEl($('#modelDet'))"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b><small>${money(m.sell)}</small></div></button>`; }).join('')
+  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors + ' ' + (m.note || '')).includes(q)));
+  $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)scrollToEl($('#modelDet'))"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b>${m.note ? `<em class="mnote">${esc(m.note)}</em>` : ''}<small>${money(m.sell)}</small></div></button>`; }).join('')
     || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش نتايج' : '🧕 ضيفي أول موديل من «موديل جديد» فوق'}</div>`;
   const m = mOpen && model(mOpen);
   $('#modelDet').innerHTML = m ? `<div class="md"><div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
