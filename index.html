@@ -656,7 +656,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 45;
+const APP_V = 46;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1260,7 +1260,7 @@ function saveKd() {
   if (!KD) return toast('⚠️ اختاري النوع الأول');
   const code = nextCode(KD);
   doOp('add', 'models', { id: uid(), name: code, cat: KD, colors: '', sizes: '', buy, sell, minQty: 0, photo: '', note: $('#kd_desc').value.trim(), active: true, collection: '', supId: '' });
-  toast('✅ الكود ' + code + ' اتحفظ'); $('#kd_desc').value = ''; renderModels(); renderKd();
+  toast('✅ الكود ' + code + ' اتحفظ'); ['#kd_sell', '#kd_buy', '#kd_desc'].forEach(i => $(i).value = ''); renderModels(); renderKd();
 }
 async function saveModel() {
   const name = $('#m_name').value.trim(); if (!name) return toast('⚠️ اكتبي اسم الموديل');
