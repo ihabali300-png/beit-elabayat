@@ -283,6 +283,23 @@ main{padding-top:10px}
 #wheel .wl .pad{height:88px;scroll-snap-align:none}
 #wheel .wf{position:relative}
 #wheel .wf::after{content:'';position:absolute;left:20%;right:20%;top:88px;height:44px;border-top:2px solid var(--acc);border-bottom:2px solid var(--acc);pointer-events:none;border-radius:6px}
+
+/* ===== 🎛️ نظام الأزرار الموحد (Material 3 / HIG): أساسي واحد واضح، ثانوي متساوي، حذف منفصل، لمس ≥44px ===== */
+.ib{min-height:40px;padding:8px 12px;border-radius:12px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;transition:transform .08s,background .15s}
+.ib:active,.ab:active,.chips button:active,.chipsel button:active{transform:scale(.96)}
+.ib.ico{width:40px;min-width:40px;padding:0;font-size:16px}
+.btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.sec{font-weight:800}
+.chips button{min-height:34px;padding:6px 12px}
+.chipsel button{min-height:38px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.acts>.ib{flex:1 1 26%;min-height:44px}
+.acts>.ib.go{order:-1;flex:1 1 100%;min-height:48px;font-size:15px;font-weight:800;border-radius:14px}
+.acts>.ib.ico{flex:0 0 42px;width:42px;min-height:44px;order:5}
+.acts>.ib.del{order:6;background:#ef444414;color:var(--red)}
+.acts>.ib.armed{background:#dc2626!important;color:#fff!important;flex:1 1 auto;width:auto}
+.acts>.hint{flex:1 1 100%}
+.item .ib{min-height:36px;margin-inline-start:4px}.item .ib.ico{width:36px;min-width:36px}
 </style>
 </head>
 <body>
@@ -656,7 +673,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 46;
+const APP_V = 47;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1904,6 +1921,14 @@ if (cfg.url) reloadAll(true); else updSync();
   $('#updLater').addEventListener('click', () => card.classList.remove('on'));
 })();
 if ('serviceWorker' in navigator && !isLocalApk) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* أزرار أيقونة بس (من غير كلام) بتاخد شكل مربع ثابت */
+(function () {
+  const one = b => b.classList.toggle('ico', !/[\u0600-\u06FFA-Za-z]/.test(b.textContent));
+  const tag = r => { if (r.classList && r.classList.contains('ib')) one(r); r.querySelectorAll && r.querySelectorAll('.ib').forEach(one); };
+  new MutationObserver(ms => { const seen = new Set(); ms.forEach(m => { const t = m.target.closest ? m.target.closest('.ib') || m.target : m.target; if (!seen.has(t)) { seen.add(t); tag(t); } }); }).observe(document.body, { childList: true, subtree: true });
+  tag(document);
+})();
 </script>
 </body>
 </html>
