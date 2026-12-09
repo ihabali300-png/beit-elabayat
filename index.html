@@ -149,11 +149,21 @@ textarea{min-height:60px;resize:vertical}
 .pickm{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:330px;overflow-y:auto;margin-bottom:8px}
 .pickm .mc .ph{aspect-ratio:1}
 .pickm .mc .tx{padding:4px 6px 6px}.pickm .mc .tx b{font-size:12px}.pickm .mc .tx small{font-size:11px}
-.md{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.md{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.mdx{position:absolute;top:8px;left:8px;width:36px;height:36px;border-radius:50%;border:none;background:var(--card2);color:var(--mut);font-size:16px;font-family:inherit;z-index:1}
+.mdnote{margin:4px 0;font-size:13px;font-weight:700;color:var(--txt);line-height:1.5}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.facts>div{background:var(--card2);border-radius:12px;padding:8px 10px}
+.facts span{display:block;font-size:11.5px;color:var(--mut);font-weight:700}.facts b{font-size:15.5px;font-weight:800}.facts .pos b{color:var(--acc)}
+.abar{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ab{min-height:48px;border-radius:12px;border:1px solid var(--bd);background:var(--card2);color:var(--txt);font-family:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.ab.pri{background:var(--acc);color:var(--onacc);border:none;font-size:15.5px;font-weight:800}
+.ab3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ab3 .ab{flex-direction:column;gap:2px;font-size:13px;min-height:56px}.ab3 .ab span{font-size:12.5px}
+.ab.danger{background:transparent;border:none;color:var(--red);min-height:40px;font-size:13px}
+.ab.danger.armed,.ab.danger[data-armed]{background:#ef44441a}
 .md .hd{display:flex;gap:10px}
 .md .hd img,.md .hd .noimg{width:96px;height:128px;border-radius:10px;object-fit:cover;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:40px;flex:none}
 .md .hd div{flex:1;min-width:0}
-.md .hd b{font-size:17px;color:var(--acc2);display:block}
+.md .hd b{font-size:19px;color:var(--acc2);display:block;padding-left:40px;unicode-bidi:plaintext;text-align:right}
 .md .hd small{color:var(--mut);display:block;font-size:12.5px;line-height:1.7}
 .tbl{overflow-x:auto;margin:8px 0}
 table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
@@ -646,7 +656,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 44;
+const APP_V = 45;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1324,13 +1334,18 @@ function renderModels() {
   $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)scrollToEl($('#modelDet'))"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b>${m.note ? `<em class="mnote">${esc(m.note)}</em>` : ''}<small>${money(m.sell)}</small></div></button>`; }).join('')
     || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش نتايج' : '🧕 ضيفي أول موديل من «موديل جديد» فوق'}</div>`;
   const m = mOpen && model(mOpen);
-  $('#modelDet').innerHTML = m ? `<div class="md"><div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
-      <small>📂 ${esc(m.cat || '—')}${m.collection ? ' · 📦 ' + esc(m.collection) : ''}${m.supId && st.suppliers.find(x => x.id === m.supId) ? ' · 🚚 ' + esc(st.suppliers.find(x => x.id === m.supId).name) : ''}<br>💵 كاش: <b class="pos">${money(m.sell)}</b>${num(cfg.instPct) ? ' · 📆 تقسيط: <b>' + money(instPrice(m.sell)) + '</b>' : ''}<br>🧾 الشراء: ${money(m.buy)}<br>📈 مكسب القطعة: <b>${money(num(m.sell) - num(m.buy))}</b><br>🛍️ اتباع منه: ${D.sold[m.id] || 0} قطعة${m.note ? '<br>📝 ' + esc(m.note) : ''}</small></div></div>
+  const sup = m && m.supId && st.suppliers.find(x => x.id === m.supId), off = m && (m.active === false || m.active === 'FALSE');
+  $('#modelDet').innerHTML = m ? `<div class="md"><button class="mdx" aria-label="قفل" onclick="mOpen=null;renderModels()">✕</button>
+    <div class="hd">${m.photo ? imgTag(m) : '<span class="noimg">🧕</span>'}<div><b>${esc(m.name)}</b>
+      <small>📂 ${esc(m.cat || '—')}${m.collection ? ' · 📦 ' + esc(m.collection) : ''}${sup ? ' · 🚚 ' + esc(sup.name) : ''}</small>
+      ${m.note ? `<p class="mdnote">📝 ${esc(m.note)}</p>` : ''}<small>🛍️ اتباع منه ${D.sold[m.id] || 0} قطعة</small></div></div>
+    <div class="facts"><div><span>💵 كاش</span><b>${money(m.sell)}</b></div>${num(cfg.instPct) ? `<div><span>📆 تقسيط</span><b>${money(instPrice(m.sell))}</b></div>` : ''}
+      <div><span>🧾 الشرا</span><b>${money(m.buy)}</b></div><div class="pos"><span>📈 المكسب</span><b>${money(num(m.sell) - num(m.buy))}</b></div></div>
     ${stockTable(m)}
-    <div class="acts"><button class="ib go" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}');openStep(1)">🛒 اعملي طلب</button>
-      <button class="ib" onclick="shareModel('${m.id}')">💬 ابعتيه لزبونة</button><button class="ib" onclick="editModel('${m.id}')">✏️ تعديل</button>
-      <button class="ib" onclick="toggleModel('${m.id}')">${m.active === false || m.active === 'FALSE' ? '▶️ رجّعيه' : '⏸️ وقّفيه'}</button>
-      <button class="ib del" onclick="arm(this,()=>delModel('${m.id}'))">🗑️</button><button class="ib" onclick="mOpen=null;renderModels()">✖</button></div></div>` : '';
+    <div class="abar"><button class="ab pri" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}');openStep(1)">🛒 اعملي طلب</button>
+      <div class="ab3"><button class="ab" onclick="editModel('${m.id}')">✏️<span>تعديل</span></button><button class="ab" onclick="shareModel('${m.id}')">💬<span>ابعتيه</span></button>
+        <button class="ab" onclick="toggleModel('${m.id}')">${off ? '▶️<span>رجّعيه</span>' : '⏸️<span>وقّفيه</span>'}</button></div>
+      <button class="ab danger" onclick="arm(this,()=>delModel('${m.id}'))">🗑️ حذف الموديل</button></div></div>` : '';
 }
 function stockTable(m) {
   const cs = opts(m, 'colors'), ss = opts(m, 'sizes'), mn = num(m.minQty);
