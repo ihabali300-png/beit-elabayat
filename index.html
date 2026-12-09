@@ -380,16 +380,13 @@ main{padding-top:10px}
         </div>
         <input id="o_ship" type="hidden" value="">
         <label>💳 اتدفع بـ</label><div class="chipsel" id="o_pm"></div>
+        <label>📝 ملاحظة (اختياري)</label><input id="o_note">
         <div class="total" id="o_tot"></div>
         <button class="btn sec nxt" onclick="stepNext(4)">التالي ←</button>
       </div></details>
-      <details class="step" id="os5"><summary><i>5</i>📝 التفاصيل<span class="sv" id="os5v"></span></summary><div class="sb">
-        <div id="o_stW"><label>📌 الحالة</label><div class="chipsel" id="o_status"></div></div>
-        <label>📣 جاي منين</label><div class="chipsel" id="o_chan"></div>
-        <div class="grid">
-          <div><label>🛵 المندوب / الشركة</label><input id="o_courier"></div>
-          <div><label>📝 ملاحظات</label><input id="o_note"></div>
-        </div>
+      <details class="step" id="os5" style="display:none"><summary><i>5</i>📌 حالة الطلب<span class="sv" id="os5v"></span></summary><div class="sb">
+        <div id="o_stW"><div class="chipsel" id="o_status"></div></div>
+        <div style="display:none"><div class="chipsel" id="o_chan"></div><input id="o_courier"></div>
       </div></details>
       <div class="btnrow"><button class="btn" onclick="saveOrder()">💾 حفظ الطلب</button><button class="btn sec" onclick="resetOrder()">مسح</button></div>
     </div></details>
@@ -683,7 +680,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 51;
+const APP_V = 52;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1008,6 +1005,7 @@ function stepNext(n) {
   if (n === 1 && !$('#o_name').value.trim()) return toast('⚠️ اكتبي اسم الزبونة');
   if (n === 3 && OF.sel && !OF.items.length) cartAdd();
   if (n === 3 && !OF.items.length) return toast('⚠️ ضيفي موديل واحد على الأقل');
+  if (n === 4 && $('#os5').style.display === 'none') { $('#os4').open = false; stepSum(); return requestAnimationFrame(() => scrollToEl($('#oForm .btnrow'))); }
   openStep(n + 1);
 }
 function openStep(k) { for (let i = 1; i <= 5; i++) $('#os' + i).open = i === k; stepSum(); const d = $('#os' + k); if (d) requestAnimationFrame(() => scrollToEl(d)); }
@@ -1029,7 +1027,7 @@ function resetOrder() {
   OF = { id: null, items: [], sel: null };
   ['#o_name', '#o_phone', '#o_addr', '#o_disc', '#o_ship', '#o_paid', '#o_courier', '#o_note', '#o_ms'].forEach(i => $(i).value = '');
   $('#o_date').value = today(); $('#oFormT').textContent = '➕ طلب جديد';
-  chipsInto('#o_status', STS, 'جديد'); setKind('جديد'); $('#o_stW').style.display = 'none'; chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType(); openStep(1);
+  chipsInto('#o_status', STS, 'جديد'); setKind('جديد'); $('#os5').style.display = 'none'; chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType(); openStep(1);
   renderPick(); renderCart();
 }
 function custFill() {
@@ -1155,7 +1153,7 @@ function editOrder(id) {
   $('#o_name').value = o.custName || ''; $('#o_phone').value = o.phone || ''; $('#o_addr').value = o.address || ''; $('#o_date').value = o.date;
   $('#o_disc').value = num(o.discount) || ''; $('#o_ship').value = num(o.ship) || ''; $('#o_paid').value = num(o.paid) || '';
   $('#o_courier').value = o.courier || ''; $('#o_note').value = o.note || ''; $('#o_ms').value = '';
-  areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); [...$('#o_kind').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.status === APPR ? APPR : 'جديد'))); $('#o_stW').style.display = ''; chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
+  areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); [...$('#o_kind').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.status === APPR ? APPR : 'جديد'))); $('#os5').style.display = ''; chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
   $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm'); openStep(3);
 }
 function setStatus(id, s) { doOp('update', 'orders', { id, status: s }); toast(ST_I[s] + ' ' + s); }
