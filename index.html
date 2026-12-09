@@ -356,7 +356,7 @@ main{padding-top:10px}
       </div></details>
       <details class="step" id="os3"><summary><i>3</i>🧕 الأصناف<span class="sv" id="os3v"></span></summary><div class="sb">
         <label>📂 اختاري النوع</label><div class="chipsel" id="o_types"></div>
-        <input id="o_ms" placeholder="🔍 دوّري على موديل…" oninput="renderPick()" style="margin:6px 0;padding:8px 10px;font-size:14px;display:none">
+        <input id="o_ms" placeholder="🔍 كود، ملاحظة أو سعر…" oninput="renderPick()" style="margin:6px 0;padding:8px 10px;font-size:14px;display:none">
         <div class="pickm" id="pickM"></div>
         <div id="pickV"></div>
         <div id="cartBox"></div>
@@ -429,7 +429,7 @@ main{padding-top:10px}
       </div>
       <div class="btnrow"><button class="btn" onclick="saveModel()">💾 حفظ الموديل</button><button class="btn sec" onclick="resetModel()">مسح</button></div>
     </div></details>
-    <input id="m_q" placeholder="🔍 دوّري على موديل…" oninput="renderModels()" style="margin-bottom:8px">
+    <input id="m_q" placeholder="🔍 كود، ملاحظة أو سعر…" oninput="renderModels()" style="margin-bottom:8px">
     <div class="chips" id="mColChips"></div>
     <div class="chips" id="mCatChips"></div>
     <div id="modelDet"></div>
@@ -673,7 +673,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 47;
+const APP_V = 48;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1021,12 +1021,23 @@ function custFill() {
   const n = $('#o_name').value.trim(), c = st.customers.find(x => x.name === n);
   if (c) { if (!$('#o_phone').value) $('#o_phone').value = phonesOf(c.phone)[0] || ''; if (!$('#o_addr').value) $('#o_addr').value = c.address || ''; if (c.area && !areaVal('o')) areaChips('o', c.area); }
 }
+/* بحث الموديل: بالكود (AB-3 / ab03 / 3)، أو الملاحظة، أو النوع/اللون، أو السعر */
+const kNorm = x => String(x || '').toLowerCase().replace(/[\s\-_]/g, '').replace(/([a-z])0+(\d)/g, '$1$2');
+function mMatch(m, q) {
+  q = (q || '').trim(); if (!q) return true;
+  const hay = (m.name + ' ' + (m.cat || '') + ' ' + (m.colors || '') + ' ' + (m.note || '') + ' ' + (m.collection || '')).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(w => {
+    if (hay.includes(w) || kNorm(m.name).includes(kNorm(w))) return true;
+    if (/^\d+$/.test(w)) { const n = (m.name.match(/-(\d+)$/) || [])[1]; return (n && +n === +w) || String(num(m.sell)) === w || String(num(m.buy)) === w || String(instPrice(m.sell)) === w; }
+    return false;
+  });
+}
 function renderPick() {
   const T = OF.type || '', q = $('#o_ms').value.trim();
   $('#o_types').innerHTML = types().map(t => { const n = OF.items.filter(it => (it.t || (model(it.m) || {}).cat) === t).reduce((a, it) => a + it.q, 0);
     return `<button data-v="${esc(t)}" class="${t === T ? 'on' : ''}" onclick="pickType(this.dataset.v)">${esc(t)}${n ? ` <small>(${n})</small>` : ''}</button>`; }).join('')
     + (activeModels().length ? `<button class="add ${T === '*' ? 'on' : ''}" onclick="OF.type=OF.type==='*'?'':'*';OF.sel=null;$('#o_ms').value='';renderPick()">🧕 كل الموديلات</button>` : '');
-  const ms = activeModels().filter(m => (T === '*' || m.cat === T) && (!q || (m.name + ' ' + (m.cat || '') + ' ' + (m.note || '')).includes(q)));
+  const ms = activeModels().filter(m => (T === '*' || m.cat === T) && mMatch(m, q));
   $('#o_ms').style.display = T === '*' || (T && ms.length > 6) ? '' : 'none';
   if (!T || !ms.length) { $('#pickM').innerHTML = ''; renderVar(); return; }
   $('#pickM').innerHTML = ms.map(m => `<button class="mc ${OF.sel && OF.sel.m === m.id ? 'on' : ''}" onclick="pickModel('${m.id}')"><div class="ph">${imgTag(m)}<i class="${(D.mQty[m.id] || 0) <= 0 ? 'out' : ''}">${D.mQty[m.id] || 0}</i></div><div class="tx"><b>${esc(m.name)}</b>${m.note ? `<em class="mnote">${esc(m.note)}</em>` : ''}<small>${fmt(m.sell)}</small></div></button>`).join('')
@@ -1347,7 +1358,7 @@ function renderModels() {
   const cats = [...new Set(st.models.map(m => m.cat).filter(Boolean))];
   $('#mCatChips').innerHTML = cats.length ? ['الكل', ...cats, 'موقوفة'].map(c => `<button class="${c === mCat ? 'on' : ''}" onclick="mCat='${esc(c)}';renderModels()">${esc(c)}</button>`).join('') : '';
   const q = $('#m_q').value.trim();
-  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && (!q || (m.name + ' ' + m.cat + ' ' + m.colors + ' ' + (m.note || '')).includes(q)));
+  const ms = st.models.filter(m => (mCat === 'موقوفة' ? (m.active === false || m.active === 'FALSE') : (m.active !== false && m.active !== 'FALSE') && (mCat === 'الكل' || m.cat === mCat) && (mCol === 'كل الكولكشنات' || m.collection === mCol)) && mMatch(m, q));
   $('#modelGrid').innerHTML = ms.map(m => { const n = D.mQty[m.id] || 0; return `<button class="mc ${mOpen === m.id ? 'on' : ''}" onclick="mOpen=mOpen==='${m.id}'?null:'${m.id}';renderModels();if(mOpen)scrollToEl($('#modelDet'))"><div class="ph">${imgTag(m)}<i class="${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</i></div><div class="tx"><b>${esc(m.name)}</b>${m.note ? `<em class="mnote">${esc(m.note)}</em>` : ''}<small>${money(m.sell)}</small></div></button>`; }).join('')
     || `<div class="empty" style="grid-column:1/-1">${st.models.length ? 'مفيش نتايج' : '🧕 ضيفي أول موديل من «موديل جديد» فوق'}</div>`;
   const m = mOpen && model(mOpen);
