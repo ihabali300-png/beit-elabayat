@@ -226,6 +226,11 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
 }
 .colSeg{font-family:inherit;text-align:start;border:1.5px solid var(--line);opacity:.75}.colSeg small{display:block;font-weight:800;color:var(--sc);font-size:13px}.colSeg strong{color:var(--sc)!important}.colSeg.on{opacity:1;border-color:var(--sc);background:color-mix(in srgb,var(--sc) 12%,transparent);box-shadow:0 0 0 1px var(--sc)}
 .mc .tx .mnote{display:block;font-style:normal;font-size:11px;color:var(--mut);font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cur.sk{margin-bottom:6px}.cur.sk>summary{display:flex;align-items:center;gap:8px;padding:9px 12px;min-height:52px;font-size:14px}
+.skc{flex:1;min-width:0}.skc b{display:block;font-size:14.5px;font-weight:800;color:var(--acc2);unicode-bidi:plaintext;text-align:right}
+.skc small{display:block;font-size:11.5px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skp{font-size:13px;font-weight:800;color:var(--txt);white-space:nowrap}
+.cur.sk .cnt{font-size:12px;padding:3px 8px;border-radius:10px;background:var(--card2);white-space:nowrap}.cur.sk .cnt.out{color:var(--red);background:#ef444414}.cur.sk .cnt.low{color:#d97706;background:#f59e0b1a}
 .kdbox{text-align:center;border:2px dashed var(--acc);border-radius:14px;padding:8px;margin:8px 0;background:var(--sel)}.kdbox small{display:block;color:var(--mut);font-weight:700;font-size:12px}
 .kdbox b{display:block;font-size:30px;letter-spacing:2px;direction:ltr;font-family:monospace,inherit;color:var(--acc)}
 .kdpre{font-size:12px;color:var(--mut);font-weight:700;margin-top:4px}.kdpre input{width:70px;display:inline-block;padding:3px 6px;font-size:14px;text-align:center;text-transform:uppercase;margin-inline-start:6px}
@@ -452,7 +457,7 @@ main{padding-top:10px}
         <div style="grid-column:span 2"><label>📝 السبب</label><input id="a_r" placeholder="جرد / تالف / هدية"></div></div>
       <button class="btn" onclick="saveAdjust()">💾 حفظ</button>
     </div></details>
-    <input id="s_q" placeholder="🔍 دوّري على موديل…" oninput="renderStock()" style="margin-bottom:8px">
+    <input id="s_q" placeholder="🔍 كود، ملاحظة أو سعر…" oninput="renderStock()" style="margin-bottom:8px">
     <div class="chips" id="sChips"></div>
     <div id="stockList"></div>
   </section>
@@ -673,7 +678,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 48;
+const APP_V = 49;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1393,8 +1398,8 @@ function renderStock() {
   $('#stockKpis').innerHTML = `<div class="kpi"><span>📦 القطع اللي عندك</span><strong>${fmt(tot)}</strong></div><div class="kpi"><span>💰 قيمتها بسعر الشراء</span><strong>${money(val)}</strong></div>${D.appr ? `<div class="kpi full" style="grid-column:1/-1"><span>🔄 قطع عند زبونات على الاختيار (مش محسوبة في الموجود)</span><strong>${D.appr}</strong></div>` : ''}`;
   $('#sChips').innerHTML = ['الكل', 'قرّب يخلص', 'خلص'].map(c => `<button class="${c === sFilter ? 'on' : ''}" onclick="sFilter='${c}';renderStock()">${c === 'الكل' ? '📋' : c === 'خلص' ? '🚫' : '⚠️'} ${c}</button>`).join('');
   const q = $('#s_q').value.trim();
-  const show = ms.filter(m => (!q || m.name.includes(q)) && (sFilter === 'الكل' || D.low.some(x => x.m.id === m.id && (sFilter === 'خلص' ? x.q <= 0 : x.q > 0))));
-  $('#stockList').innerHTML = show.map(m => `<details class="cur"><summary>${esc(m.name)} <span class="cnt">📦 ${D.mQty[m.id] || 0}</span></summary><div class="in">${stockTable(m)}<button class="ib" onclick="adjFor('${m.id}')">⚖️ عدّلي كمية</button></div></details>`).join('')
+  const show = ms.filter(m => mMatch(m, q) && (sFilter === 'الكل' || D.low.some(x => x.m.id === m.id && (sFilter === 'خلص' ? x.q <= 0 : x.q > 0))));
+  $('#stockList').innerHTML = show.map(m => { const n = D.mQty[m.id] || 0; return `<details class="cur sk"><summary><span class="skc"><b>${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></span><span class="skp">${fmt(m.sell)}</span><span class="cnt ${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</span></summary><div class="in">${stockTable(m)}<div class="acts"><button class="ib" onclick="adjFor('${m.id}')">⚖️ عدّلي كمية</button></div></div></details>`; }).join('')
     || '<div class="empty">📭 مفيش حاجة هنا</div>';
   fillAdj();
 }
