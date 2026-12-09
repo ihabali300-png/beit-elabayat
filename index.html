@@ -231,6 +231,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
 .skc small{display:block;font-size:11.5px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skp{font-size:13px;font-weight:800;color:var(--txt);white-space:nowrap}
 .cur.sk .cnt{font-size:12px;padding:3px 8px;border-radius:10px;background:var(--card2);white-space:nowrap}.cur.sk .cnt.out{color:var(--red);background:#ef444414}.cur.sk .cnt.low{color:#d97706;background:#f59e0b1a}
+.qrow{display:flex;align-items:center;gap:6px;margin-top:8px}.qrow>span{font-size:13px;font-weight:800;white-space:nowrap}.qrow input{flex:1 1 72px;min-width:60px;margin:0;padding:8px;text-align:center;font-size:16px}.qrow .ib{flex:1 1 0;min-height:44px;white-space:nowrap}
 .kdbox{text-align:center;border:2px dashed var(--acc);border-radius:14px;padding:8px;margin:8px 0;background:var(--sel)}.kdbox small{display:block;color:var(--mut);font-weight:700;font-size:12px}
 .kdbox b{display:block;font-size:30px;letter-spacing:2px;direction:ltr;font-family:monospace,inherit;color:var(--acc)}
 .kdpre{font-size:12px;color:var(--mut);font-weight:700;margin-top:4px}.kdpre input{width:70px;display:inline-block;padding:3px 6px;font-size:14px;text-align:center;text-transform:uppercase;margin-inline-start:6px}
@@ -405,6 +406,7 @@ main{padding-top:10px}
         <div><label>💰 سعر البيع</label><input id="kd_sell" type="number" inputmode="decimal" placeholder="0"></div>
         <div><label>🧾 سعر الشرا</label><input id="kd_buy" type="number" inputmode="decimal" placeholder="0"></div>
       </div>
+      <div id="kd_qw"><label>📦 الكمية اللي عندك منه</label><input id="kd_qty" type="number" inputmode="numeric" placeholder="0"></div>
       <input id="kd_desc" placeholder="📝 وصف قصير (اختياري) — مثلاً: لبني قطن" style="margin:6px 0">
       <button class="btn" id="kdSave" onclick="saveKd()">✅ احفظي الكود</button><button class="btn sec" id="kdCancel" onclick="cancelKd()" style="display:none;margin-top:6px">✖ إلغاء التعديل</button>
       <div id="kd_last"></div>
@@ -678,7 +680,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 49;
+const APP_V = 50;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1269,7 +1271,7 @@ function renderKd() {
   $('#kd_type').innerHTML = types().map(t => `<button data-v="${esc(t)}" class="${t === KD ? 'on' : ''}" onclick="KD=this.dataset.v;if(KDE&&!confirm('تغيير نوع الكود؟ الكود هيفضل زي ما هو'))return;renderKd()">${esc(t)}<small dir="ltr" style="display:block;margin:2px 0 0;font-weight:800;color:var(--acc)">${prefOf(t)}</small></button>`).join('');
   const em = KDE && model(KDE);
   $('#kd_code').textContent = em ? em.name : KD ? nextCode(KD) : 'اختاري النوع';
-  $('#kdSave').textContent = em ? '💾 احفظي التعديل' : '✅ احفظي الكود'; $('#kdCancel').style.display = em ? '' : 'none';
+  $('#kd_qw').style.display = em ? 'none' : ''; $('#kdSave').textContent = em ? '💾 احفظي التعديل' : '✅ احفظي الكود'; $('#kdCancel').style.display = em ? '' : 'none';
   $('#kd_pre').value = KD ? prefOf(KD) : ''; $('#kd_pre').disabled = !KD;
   const last = st.models.filter(m => /^[A-Z][A-Z0-9]{0,4}-\d+$/.test(m.name || '')).slice(-8).reverse();
   $('#kd_last').innerHTML = last.length ? `<label style="margin-top:8px">🕘 آخر أكواد</label><div class="hint">✏️ دوسي على أي كود علشان تعدّلي سعره أو الوصف</div><div class="cart">${last.map(m => `<div class="item" style="cursor:pointer;${m.id === KDE ? 'outline:2px solid var(--acc);border-radius:10px' : ''}" onclick="editKd('${m.id}')"><div class="t"><b dir="ltr" style="text-align:right">${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></div><span class="v">${fmt(m.sell)}</span></div>`).join('')}</div>` : '';
@@ -1291,9 +1293,10 @@ function saveKd() {
   if (em) { doOp('update', 'models', Object.assign({}, em, { sell, buy, note: $('#kd_desc').value.trim(), cat: KD || em.cat }));
     toast('✅ ' + em.name + ' اتعدّل'); KDE = null; ['#kd_sell', '#kd_buy', '#kd_desc'].forEach(i => $(i).value = ''); renderModels(); renderKd(); return; }
   if (!KD) return toast('⚠️ اختاري النوع الأول');
-  const code = nextCode(KD);
-  doOp('add', 'models', { id: uid(), name: code, cat: KD, colors: '', sizes: '', buy, sell, minQty: 0, photo: '', note: $('#kd_desc').value.trim(), active: true, collection: '', supId: '' });
-  toast('✅ الكود ' + code + ' اتحفظ'); ['#kd_sell', '#kd_buy', '#kd_desc'].forEach(i => $(i).value = ''); renderModels(); renderKd();
+  const code = nextCode(KD), nid = uid(), q0 = Math.round(num($('#kd_qty').value));
+  doOp('add', 'models', { id: nid, name: code, cat: KD, colors: '', sizes: '', buy, sell, minQty: 0, photo: '', note: $('#kd_desc').value.trim(), active: true, collection: '', supId: '' });
+  if (q0 > 0) doOp('add', 'adjust', { id: uid(), date: today(), modelId: nid, name: code, color: '-', size: '-', qty: q0, reason: 'رصيد أول' });
+  toast('✅ الكود ' + code + ' اتحفظ' + (q0 > 0 ? ' · 📦 ' + q0 + ' قطعة' : '')); ['#kd_sell', '#kd_buy', '#kd_desc', '#kd_qty'].forEach(i => $(i).value = ''); renderModels(); renderKd();
 }
 async function saveModel() {
   const name = $('#m_name').value.trim(); if (!name) return toast('⚠️ اكتبي اسم الموديل');
@@ -1374,11 +1377,23 @@ function renderModels() {
       ${m.note ? `<p class="mdnote">📝 ${esc(m.note)}</p>` : ''}<small>🛍️ اتباع منه ${D.sold[m.id] || 0} قطعة</small></div></div>
     <div class="facts"><div><span>💵 كاش</span><b>${money(m.sell)}</b></div>${num(cfg.instPct) ? `<div><span>📆 تقسيط</span><b>${money(instPrice(m.sell))}</b></div>` : ''}
       <div><span>🧾 الشرا</span><b>${money(m.buy)}</b></div><div class="pos"><span>📈 المكسب</span><b>${money(num(m.sell) - num(m.buy))}</b></div></div>
-    ${stockTable(m)}
+    ${stockTable(m)}${qtyRow(m)}
     <div class="abar"><button class="ab pri" onclick="go('orders');resetOrder();openForm('#oForm');pickModel('${m.id}');openStep(1)">🛒 اعملي طلب</button>
       <div class="ab3"><button class="ab" onclick="editModel('${m.id}')">✏️<span>تعديل</span></button><button class="ab" onclick="shareModel('${m.id}')">💬<span>ابعتيه</span></button>
         <button class="ab" onclick="toggleModel('${m.id}')">${off ? '▶️<span>رجّعيه</span>' : '⏸️<span>وقّفيه</span>'}</button></div>
       <button class="ab danger" onclick="arm(this,()=>delModel('${m.id}'))">🗑️ حذف الموديل</button></div></div>` : '';
+}
+function qtyRow(m) {   // زيادة/نقص الكمية بسرعة من غير ما تفتحي الجرد
+  const o = opts(m, 'colors'), z = opts(m, 'sizes'), multi = o.length > 1 || z.length > 1;
+  return `<div class="qrow"><span>📦 الكمية</span><input id="qq-${m.id}" type="number" inputmode="numeric" placeholder="العدد" min="1">
+    <button class="ib go" onclick="quickQty('${m.id}',1)">➕ زوّدي</button><button class="ib" onclick="quickQty('${m.id}',-1)">➖ نقّصي</button></div>
+    ${multi ? `<div class="hint" style="margin-top:2px">للألوان والمقاسات استخدمي «⚖️ جرد / تعديل كمية»</div>` : ''}`;
+}
+function quickQty(id, dir) {
+  const m = model(id), q = Math.round(num(($('#qq-' + id) || {}).value)); if (!m) return; if (!q) return toast('⚠️ اكتبي العدد');
+  const o = opts(m, 'colors'), z = opts(m, 'sizes');
+  doOp('add', 'adjust', { id: uid(), date: today(), modelId: id, name: m.name, color: o[0], size: z[0], qty: q * dir, reason: dir > 0 ? 'بضاعة/إضافة' : 'تعديل' });
+  toast((dir > 0 ? '✅ زادت ' : '✅ نقصت ') + q + ' · ' + m.name);
 }
 function stockTable(m) {
   const cs = opts(m, 'colors'), ss = opts(m, 'sizes'), mn = num(m.minQty);
@@ -1399,7 +1414,7 @@ function renderStock() {
   $('#sChips').innerHTML = ['الكل', 'قرّب يخلص', 'خلص'].map(c => `<button class="${c === sFilter ? 'on' : ''}" onclick="sFilter='${c}';renderStock()">${c === 'الكل' ? '📋' : c === 'خلص' ? '🚫' : '⚠️'} ${c}</button>`).join('');
   const q = $('#s_q').value.trim();
   const show = ms.filter(m => mMatch(m, q) && (sFilter === 'الكل' || D.low.some(x => x.m.id === m.id && (sFilter === 'خلص' ? x.q <= 0 : x.q > 0))));
-  $('#stockList').innerHTML = show.map(m => { const n = D.mQty[m.id] || 0; return `<details class="cur sk"><summary><span class="skc"><b>${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></span><span class="skp">${fmt(m.sell)}</span><span class="cnt ${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</span></summary><div class="in">${stockTable(m)}<div class="acts"><button class="ib" onclick="adjFor('${m.id}')">⚖️ عدّلي كمية</button></div></div></details>`; }).join('')
+  $('#stockList').innerHTML = show.map(m => { const n = D.mQty[m.id] || 0; return `<details class="cur sk"><summary><span class="skc"><b>${esc(m.name)}</b><small>${esc(m.cat || '')}${m.note ? ' · ' + esc(m.note) : ''}</small></span><span class="skp">${fmt(m.sell)}</span><span class="cnt ${n <= 0 ? 'out' : n <= num(m.minQty) ? 'low' : ''}">📦 ${n}</span></summary><div class="in">${stockTable(m)}${qtyRow(m)}<div class="acts"><button class="ib" onclick="adjFor('${m.id}')">⚖️ جرد بالألوان والمقاسات</button></div></div></details>`; }).join('')
     || '<div class="empty">📭 مفيش حاجة هنا</div>';
   fillAdj();
 }
