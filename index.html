@@ -680,7 +680,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 52;
+const APP_V = 53;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1205,13 +1205,13 @@ function apprCard(o) {
 function settle(id) {
   const o = st.orders.find(x => x.id === id); if (!o) return;
   const units = []; (o.items || []).forEach((it, i) => { for (let k = 0; k < num(it.q); k++) units.push({ i, on: false }); });
-  SET = { id, units, type: 'تقسيط' }; renderSettle();
+  SET = { id, units, type: o.payType === 'كاش' ? 'كاش' : 'تقسيط', paid0: num(o.paid) ? String(num(o.paid)) : '', pm0: o.payMethod || 'كاش' }; renderSettle();
 }
 function renderSettle() {
   if (!SET) return; const o = st.orders.find(x => x.id === SET.id), box = $('#stl-' + SET.id); if (!o || !box) return;
   const inst = SET.type === 'تقسيط', price = it => { const cp = it.cp != null ? num(it.cp) : num(it.p); return inst ? instPrice(cp) : cp; };
   const tot = SET.units.filter(u => u.on).reduce((a, u) => a + price(o.items[u.i]), 0);
-  const keep = { paid: $('#stl_paid') ? $('#stl_paid').value : '', pm: $('#stl_pm .on') ? $('#stl_pm .on').dataset.v : 'كاش' };
+  const keep = { paid: $('#stl_paid') ? $('#stl_paid').value : SET.paid0 || '', pm: $('#stl_pm .on') ? $('#stl_pm .on').dataset.v : SET.pm0 || 'كاش' };
   box.innerHTML = `<div class="stl"><label>👆 دوسي على القطع اللي اشترتها، والباقي هيرجع المخزون</label>
     <div class="units">${SET.units.map((u, k) => { const it = o.items[u.i]; return `<button class="${u.on ? 'on' : ''}" onclick="SET.units[${k}].on=!SET.units[${k}].on;renderSettle()">${u.on ? '✅' : '↩️'} ${esc(it.n)} ${vlbl(it.c, it.s)}</button>`; }).join('')}</div>
     <label>💳 نوع البيع</label><div class="chipsel">${['تقسيط', 'كاش'].map(t => `<button class="${t === SET.type ? 'on' : ''}" onclick="SET.type='${t}';renderSettle()">${t === 'كاش' ? '💵' : '📆'} ${t}</button>`).join('')}</div>
