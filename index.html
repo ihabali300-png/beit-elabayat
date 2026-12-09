@@ -232,6 +232,7 @@ details.step>.sb{padding:0 12px 12px;animation:curtain .25s ease-out;transform-o
 .skp{font-size:13px;font-weight:800;color:var(--txt);white-space:nowrap}
 .cur.sk .cnt{font-size:12px;padding:3px 8px;border-radius:10px;background:var(--card2);white-space:nowrap}.cur.sk .cnt.out{color:var(--red);background:#ef444414}.cur.sk .cnt.low{color:#d97706;background:#f59e0b1a}
 .qrow{display:flex;align-items:center;gap:6px;margin-top:8px}.qrow>span{font-size:13px;font-weight:800;white-space:nowrap}.qrow input{flex:1 1 72px;min-width:60px;margin:0;padding:8px;text-align:center;font-size:16px}.qrow .ib{flex:1 1 0;min-height:44px;white-space:nowrap}
+#o_kind button{white-space:nowrap;font-size:14.5px;padding:10px 6px;min-height:48px}
 .kdbox{text-align:center;border:2px dashed var(--acc);border-radius:14px;padding:8px;margin:8px 0;background:var(--sel)}.kdbox small{display:block;color:var(--mut);font-weight:700;font-size:12px}
 .kdbox b{display:block;font-size:30px;letter-spacing:2px;direction:ltr;font-family:monospace,inherit;color:var(--acc)}
 .kdpre{font-size:12px;color:var(--mut);font-weight:700;margin-top:4px}.kdpre input{width:70px;display:inline-block;padding:3px 6px;font-size:14px;text-align:center;text-transform:uppercase;margin-inline-start:6px}
@@ -366,6 +367,8 @@ main{padding-top:10px}
         <div class="pickm" id="pickM"></div>
         <div id="pickV"></div>
         <div id="cartBox"></div>
+        <label style="margin-top:10px">📌 نوع الطلب</label>
+        <div class="chipsel big" id="o_kind"><button data-v="جديد" class="on" onclick="setKind(this.dataset.v)">🆕 جديد</button><button data-v="على الاختيار" onclick="setKind(this.dataset.v)">🔄 على الاختيار</button></div>
         <button class="btn sec nxt" onclick="stepNext(3)">التالي ←</button>
       </div></details>
       <details class="step" id="os4"><summary><i>4</i>💵 الحساب<span class="sv" id="os4v"></span></summary><div class="sb">
@@ -380,8 +383,8 @@ main{padding-top:10px}
         <div class="total" id="o_tot"></div>
         <button class="btn sec nxt" onclick="stepNext(4)">التالي ←</button>
       </div></details>
-      <details class="step" id="os5"><summary><i>5</i>📌 الحالة والتفاصيل<span class="sv" id="os5v"></span></summary><div class="sb">
-        <label>📌 الحالة</label><div class="chipsel" id="o_status"></div>
+      <details class="step" id="os5"><summary><i>5</i>📝 التفاصيل<span class="sv" id="os5v"></span></summary><div class="sb">
+        <div id="o_stW"><label>📌 الحالة</label><div class="chipsel" id="o_status"></div></div>
         <label>📣 جاي منين</label><div class="chipsel" id="o_chan"></div>
         <div class="grid">
           <div><label>🛵 المندوب / الشركة</label><input id="o_courier"></div>
@@ -680,7 +683,7 @@ main{padding-top:10px}
 <div id="updCard"><div class="uh">🆕 الجديد في التحديث <b id="updVer"></b></div><ul id="updList"></ul><div class="ub"><button id="updNow">⟳ حدّث دلوقتي</button><button id="updLater">بعدين</button></div></div>
 
 <script>
-const APP_V = 50;
+const APP_V = 51;
 /* ===== أدوات ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LS = {
@@ -1017,11 +1020,16 @@ function stepSum() {
 }
 $$('details.step').forEach(d => d.addEventListener('toggle', () => { if (d.open) { $$('details.step').forEach(x => { if (x !== d) x.open = false; }); stepSum(); } }));
 function newOrder() { go('orders'); resetOrder(); openForm('#oForm'); }
+function setKind(v) {   // جديد / على الاختيار — من خطوة الأصناف
+  [...$('#o_kind').children].forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (!OF.id || [APPR, 'جديد'].includes(segVal('#o_status'))) chipsInto('#o_status', STS, v);
+  cartTotals();
+}
 function resetOrder() {
   OF = { id: null, items: [], sel: null };
   ['#o_name', '#o_phone', '#o_addr', '#o_disc', '#o_ship', '#o_paid', '#o_courier', '#o_note', '#o_ms'].forEach(i => $(i).value = '');
   $('#o_date').value = today(); $('#oFormT').textContent = '➕ طلب جديد';
-  chipsInto('#o_status', STS, 'جديد'); chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType(); openStep(1);
+  chipsInto('#o_status', STS, 'جديد'); setKind('جديد'); $('#o_stW').style.display = 'none'; chipsInto('#o_chan', list(cfg.chans), list(cfg.chans)[0]); areaChips('o', ''); chipsInto('#o_pm', METHODS, 'كاش'); [...$('#o_ptype').children].forEach((b, i) => b.classList.toggle('on', i === 0)); setPayType(); openStep(1);
   renderPick(); renderCart();
 }
 function custFill() {
@@ -1147,7 +1155,7 @@ function editOrder(id) {
   $('#o_name').value = o.custName || ''; $('#o_phone').value = o.phone || ''; $('#o_addr').value = o.address || ''; $('#o_date').value = o.date;
   $('#o_disc').value = num(o.discount) || ''; $('#o_ship').value = num(o.ship) || ''; $('#o_paid').value = num(o.paid) || '';
   $('#o_courier').value = o.courier || ''; $('#o_note').value = o.note || ''; $('#o_ms').value = '';
-  areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
+  areaChips('o', custArea(o)); chipsInto('#o_pm', METHODS, o.payMethod || 'كاش'); [...$('#o_ptype').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.payType || 'كاش'))); $('#o_paidL').textContent = o.payType === 'تقسيط' ? '💵 المقدم' : '💵 المدفوع'; $('#o_paid').value = String(num(o.paid)); chipsInto('#o_status', STS, o.status); [...$('#o_kind').children].forEach(b => b.classList.toggle('on', b.dataset.v === (o.status === APPR ? APPR : 'جديد'))); $('#o_stW').style.display = ''; chipsInto('#o_chan', [...new Set([...list(cfg.chans), o.channel].filter(Boolean))], o.channel);
   $('#oFormT').textContent = '✏️ تعديل الطلب #' + o.no; renderPick(); renderCart(); openForm('#oForm'); openStep(3);
 }
 function setStatus(id, s) { doOp('update', 'orders', { id, status: s }); toast(ST_I[s] + ' ' + s); }
